@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { freshStart, kev } from './helpers';
 
-test.describe('Kevfront', () => {
+test.describe('Assaut', () => {
   test('écran titre sans erreur et lancement de la première mission', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await freshStart(page);
-    await expect(page.getByRole('heading', { name: 'KEVFRONT' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'ASSAUT' })).toBeVisible();
     await page.getByTestId('nouvelle-partie').click();
     await expect(page.getByText('Le Premier Foyer')).toBeVisible();
     await page.getByTestId('lancer').click();

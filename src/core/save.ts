@@ -140,7 +140,7 @@ export function sanitize(raw: unknown): Profile {
 /** Décode une sauvegarde ; lève une erreur si elle est corrompue. */
 export function deserialize(text: string): { data: Profile; migratedFrom?: number } {
   const env = JSON.parse(text) as Partial<SaveEnvelope>;
-  if (env.game !== 'kevfront') throw new Error('Pas une sauvegarde Kevfront');
+  if (env.game !== 'kevfront') throw new Error('Pas une sauvegarde d’Assaut');
   if (typeof env.version !== 'number' || env.version < 1) throw new Error('Version invalide');
   if (env.version > SAVE_VERSION) throw new Error('Sauvegarde d’une version plus récente');
   if (env.checksum !== checksumOf(env.data)) throw new Error('Somme de contrôle invalide');

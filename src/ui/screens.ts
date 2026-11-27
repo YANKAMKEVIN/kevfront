@@ -36,7 +36,7 @@ export function titleScreen(p: Profile, a: ScreenActions): HTMLElement {
     el('div', { class: 'art-bg', attrs: { style: `background-image:url(${artUrl('titre')})` } }),
     el('div', { class: 'logo' }, [
       el('div', { class: 'logo-crest', html: '<img alt="" src="' + buildingIcon('citadelle') + '">' }),
-      el('h1', { text: 'KEVFRONT' }),
+      el('h1', { text: 'ASSAUT' }),
       el('div', { class: 'tagline', text: 'Les Marches d’Ambre' }),
     ]),
     el('div', { class: 'menu' }, [

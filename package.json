@@ -2,7 +2,7 @@
   "name": "kevfront",
   "version": "1.0.0",
   "private": true,
-  "description": "Kevfront — jeu original de stratégie en temps réel (web, ordinateur et mobile)",
+  "description": "Assaut — jeu original de stratégie en temps réel (web, ordinateur et mobile)",
   "type": "module",
   "scripts": {
     "dev": "vite",

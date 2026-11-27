@@ -1,6 +1,8 @@
-# Kevfront
+# Assaut
 
 Jeu de stratégie en temps réel compact, original, jouable au navigateur sur ordinateur et sur mobile (tactile).
+
+_Nom de code du dépôt : kevfront. Les sauvegardes gardent leur clé interne `kevfront.save` pour rester compatibles._
 
 La Ligue de l'Ambre affronte le Givre : récoltez l'ambre et le bois, bâtissez votre foyer, formez votre armée et menez six missions de campagne, ou affrontez l'IA en escarmouche sur trois cartes et quatre niveaux.
 
