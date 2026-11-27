@@ -1,0 +1,259 @@
+import { audio } from '../audio/sfx';
+import type { AiLevel } from '../core/ai';
+import { elapsed, stars, type GameState } from '../core/game';
+import { generateMap } from '../core/mapgen';
+import { missionUnlocked, type Profile } from '../core/save';
+import { Tile } from '../core/types';
+import { MISSIONS, SKIRMISH_MAPS, type MissionDef } from '../data/missions';
+import { BIOMES, ctx2d, makeCanvas, rgb } from '../render/palette';
+import { el, fmtTime } from './dom';
+import { buildingIcon, unitIcon } from './icons';
+
+export interface ScreenActions {
+  newCampaign: () => void;
+  resume: () => void;
+  campaign: () => void;
+  skirmish: () => void;
+  settings: () => void;
+  title: () => void;
+  briefing: (m: MissionDef) => void;
+  startMission: (m: MissionDef) => void;
+  startSkirmish: (mapId: string, level: AiLevel) => void;
+  replay: (g: GameState) => void;
+  saveSettings: () => void;
+  resetSave: () => void;
+}
+
+function btn(text: string, testid: string, onclick: () => void, cls = 'btn'): HTMLButtonElement {
+  return el('button', { class: cls, text, testid, onclick: () => { audio.unlock(); audio.play('clic'); onclick(); } });
+}
+
+export function titleScreen(p: Profile, a: ScreenActions): HTMLElement {
+  const progress = MISSIONS.filter((m) => p.missions[m.id]?.completed).length;
+  return el('div', { class: 'screen title-screen' }, [
+    el('div', { class: 'logo' }, [
+      el('div', { class: 'logo-crest', html: '<img alt="" src="' + buildingIcon('citadelle') + '">' }),
+      el('h1', { text: 'KEVFRONT' }),
+      el('div', { class: 'tagline', text: 'Les Marches d’Ambre' }),
+    ]),
+    el('div', { class: 'menu' }, [
+      p.battle ? btn('Reprendre la partie', 'reprendre-partie', a.resume, 'btn primary') : null,
+      btn(progress > 0 ? `Campagne (${progress}/${MISSIONS.length})` : 'Nouvelle campagne', 'nouvelle-partie', progress > 0 ? a.campaign : a.newCampaign, p.battle ? 'btn' : 'btn primary'),
+      btn('Escarmouche', 'escarmouche', a.skirmish),
+      btn('Réglages', 'reglages', a.settings),
+    ]),
+    el('div', { class: 'credits', text: 'Un jeu original de stratégie en temps réel · Ordinateur et mobile' }),
+  ]);
+}
+
+const NODE_POS: Array<[number, number]> = [[14, 78], [30, 58], [47, 72], [60, 46], [76, 62], [86, 26]];
+
+function parchment(w: number, h: number): string {
+  const c = makeCanvas(w, h);
+  const g = ctx2d(c);
+  const grad = g.createRadialGradient(w / 2, h / 2, 50, w / 2, h / 2, Math.max(w, h) * 0.7);
+  grad.addColorStop(0, '#F1E2BE');
+  grad.addColorStop(1, '#C9A877');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, w, h);
+  let s = 7;
+  const r = (): number => ((s = (s * 16807) % 2147483647) / 2147483647);
+  // Montagnes, forêts et rivière esquissées à l'encre.
+  g.strokeStyle = 'rgba(90,60,30,0.45)';
+  g.lineWidth = 2;
+  for (let i = 0; i < 26; i++) {
+    const x = r() * w;
+    const y = r() * h * 0.5;
+    const m = 18 + r() * 26;
+    g.beginPath();
+    g.moveTo(x - m, y + m * 0.6);
+    g.lineTo(x, y - m * 0.4);
+    g.lineTo(x + m, y + m * 0.6);
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(70,95,50,0.35)';
+  for (let i = 0; i < 90; i++) {
+    g.beginPath();
+    g.arc(r() * w, h * 0.45 + r() * h * 0.55, 5 + r() * 6, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.strokeStyle = 'rgba(60,110,150,0.5)';
+  g.lineWidth = 6;
+  g.beginPath();
+  g.moveTo(w * 0.52, 0);
+  g.bezierCurveTo(w * 0.62, h * 0.3, w * 0.45, h * 0.6, w * 0.58, h);
+  g.stroke();
+  g.strokeStyle = 'rgba(90,60,30,0.7)';
+  g.lineWidth = 3;
+  g.setLineDash([10, 9]);
+  g.beginPath();
+  NODE_POS.forEach(([px, py], i) => (i ? g.lineTo((px / 100) * w, (py / 100) * h) : g.moveTo((px / 100) * w, (py / 100) * h)));
+  g.stroke();
+  const v = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75);
+  v.addColorStop(0, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(80,40,10,0.45)');
+  g.fillStyle = v;
+  g.fillRect(0, 0, w, h);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+
+let parchmentUrl = '';
+
+export function campaignScreen(p: Profile, a: ScreenActions): HTMLElement {
+  if (!parchmentUrl) parchmentUrl = parchment(1200, 760);
+  const map = el('div', { class: 'campaign-map', attrs: { style: `background-image:url(${parchmentUrl})` } });
+  MISSIONS.forEach((m, i) => {
+    const [x, y] = NODE_POS[i] ?? [50, 50];
+    const open = missionUnlocked(p, i);
+    const rec = p.missions[m.id];
+    const node = el('button', { class: `node${open ? '' : ' locked'}${rec?.completed ? ' done' : ''}`, testid: `mission-${m.id}`, attrs: { style: `left:${x}%;top:${y}%` } }, [
+      el('span', { class: 'node-num', text: String(i + 1) }),
+      el('span', { class: 'node-label', text: m.title }),
+      el('span', { class: 'node-stars', text: rec?.completed ? '★'.repeat(rec.stars) + '☆'.repeat(3 - rec.stars) : open ? '' : '🔒' }),
+    ]);
+    if (open) node.addEventListener('click', () => { audio.unlock(); audio.play('clic'); a.briefing(m); });
+    map.append(node);
+  });
+  return el('div', { class: 'screen campaign-screen' }, [
+    el('div', { class: 'screen-head' }, [btn('‹ Retour', 'retour', a.title, 'btn small'), el('h2', { text: 'Campagne — Les Marches d’Ambre' })]),
+    map,
+  ]);
+}
+
+export function briefingScreen(m: MissionDef, a: ScreenActions): HTMLElement {
+  return el('div', { class: 'screen briefing-screen' }, [
+    el('div', { class: 'scroll-card' }, [
+      el('div', { class: 'subtitle', text: m.subtitle }),
+      el('h2', { text: m.title }),
+      ...m.briefing.map((t) => el('p', { text: t })),
+      el('h3', { text: 'Objectifs' }),
+      el('ul', {}, m.objectives.map((o) => el('li', { text: o.label }))),
+      el('div', { class: 'hint', text: `Conseil : ${m.hint}` }),
+      el('div', { class: 'row' }, [btn('Retour', 'retour', a.campaign, 'btn'), btn('Lancer la mission', 'lancer', () => a.startMission(m), 'btn primary')]),
+    ]),
+  ]);
+}
+
+function mapPreview(i: number): string {
+  const sm = SKIRMISH_MAPS[i];
+  if (!sm) return '';
+  const gen = generateMap(sm.map);
+  const pal = BIOMES[sm.map.biome];
+  const c = makeCanvas(gen.map.w, gen.map.h);
+  const g = ctx2d(c);
+  gen.map.tiles.forEach((t, k) => {
+    const col = t === Tile.Eau ? pal.water : t === Tile.Foret ? pal.forestFloor : t === Tile.Roc ? pal.rock : t === Tile.Sable ? pal.sand : pal.grass;
+    g.fillStyle = rgb(col, t === Tile.Foret ? 0.85 : 1);
+    g.fillRect(k % gen.map.w, Math.floor(k / gen.map.w), 1, 1);
+  });
+  g.fillStyle = '#FFB238';
+  for (const m of gen.mines) g.fillRect(m.x, m.y, 2, 2);
+  sm.map.bases.slice(0, 2).forEach((b, k) => {
+    g.fillStyle = k === 0 ? '#E9A23B' : '#4FB6DE';
+    g.fillRect(b.x - 2, b.y - 2, 4, 4);
+  });
+  return c.toDataURL();
+}
+
+export function skirmishScreen(p: Profile, a: ScreenActions): HTMLElement {
+  let mapId = SKIRMISH_MAPS[0]?.id ?? 'vallee';
+  let level: AiLevel = p.settings.difficulty;
+  const cards = el('div', { class: 'map-cards' });
+  const renderCards = (): void => {
+    cards.innerHTML = '';
+    SKIRMISH_MAPS.forEach((sm, i) => {
+      const c = el('button', { class: `map-card${sm.id === mapId ? ' on' : ''}`, testid: `carte-${sm.id}`, onclick: () => { mapId = sm.id; audio.play('clic'); renderCards(); } }, [
+        el('img', { attrs: { src: mapPreview(i), alt: '' } }),
+        el('b', { text: sm.name }),
+        el('span', { text: sm.desc }),
+      ]);
+      cards.append(c);
+    });
+  };
+  renderCards();
+  const levels = el('div', { class: 'segmented' });
+  const renderLevels = (): void => {
+    levels.innerHTML = '';
+    for (const [id, label] of [['facile', 'Facile'], ['normal', 'Normal'], ['difficile', 'Difficile']] as Array<[AiLevel, string]>) {
+      levels.append(el('button', { class: level === id ? 'on' : '', text: label, testid: `niveau-${id}`, onclick: () => { level = id; p.settings.difficulty = id as 'facile'; audio.play('clic'); renderLevels(); } }));
+    }
+  };
+  renderLevels();
+  return el('div', { class: 'screen skirmish-screen' }, [
+    el('div', { class: 'screen-head' }, [btn('‹ Retour', 'retour', a.title, 'btn small'), el('h2', { text: 'Escarmouche' })]),
+    el('div', { class: 'panel-card' }, [
+      el('h3', { text: 'Carte' }),
+      cards,
+      el('h3', { text: 'Adversaire : la Cour du Givre' }),
+      levels,
+      el('div', { class: 'row' }, [btn('Lancer la bataille', 'lancer', () => a.startSkirmish(mapId, level), 'btn primary')]),
+    ]),
+  ]);
+}
+
+export function settingsScreen(p: Profile, a: ScreenActions): HTMLElement {
+  const s = p.settings;
+  const slider = (label: string, value: number, set: (v: number) => void, testid: string): HTMLElement => {
+    const input = el('input', { testid, attrs: { type: 'range', min: '0', max: '100', value: String(Math.round(value * 100)) } });
+    input.addEventListener('input', () => {
+      set(Number(input.value) / 100);
+      a.saveSettings();
+    });
+    return el('label', { class: 'setting' }, [el('span', { text: label }), input]);
+  };
+  const toggle = (label: string, on: boolean, set: (v: boolean) => void, testid: string): HTMLElement => {
+    const b = el('button', { class: `toggle${on ? ' on' : ''}`, testid, text: on ? 'Oui' : 'Non' });
+    b.addEventListener('click', () => {
+      on = !on;
+      set(on);
+      b.classList.toggle('on', on);
+      b.textContent = on ? 'Oui' : 'Non';
+      a.saveSettings();
+    });
+    return el('label', { class: 'setting' }, [el('span', { text: label }), b]);
+  };
+  const confirmBox = el('div', { class: 'row hidden' }, [el('span', { text: 'Tout effacer ?' }), btn('Oui, effacer', 'confirmer-effacer', a.resetSave, 'btn danger')]);
+  return el('div', { class: 'screen settings-screen' }, [
+    el('div', { class: 'screen-head' }, [btn('‹ Retour', 'retour', a.title, 'btn small'), el('h2', { text: 'Réglages' })]),
+    el('div', { class: 'panel-card' }, [
+      slider('Effets sonores', s.sfx, (v) => (s.sfx = v), 'vol-sfx'),
+      slider('Musique', s.music, (v) => (s.music = v), 'vol-musique'),
+      toggle('Défilement par les bords', s.edgeScroll, (v) => (s.edgeScroll = v), 'bords'),
+      toggle('Effets réduits (économie d’énergie)', s.effects === 'reduits', (v) => (s.effects = v ? 'reduits' : 'complets'), 'effets'),
+      el('div', { class: 'stats-line', text: `Victoires ${p.stats.victories} · Défaites ${p.stats.defeats} · Ennemis vaincus ${p.stats.kills} · Temps de jeu ${fmtTime(p.stats.playSeconds)}` }),
+      btn('Effacer la sauvegarde', 'effacer', () => confirmBox.classList.remove('hidden'), 'btn danger small'),
+      confirmBox,
+    ]),
+  ]);
+}
+
+export function resultsScreen(g: GameState, a: ScreenActions, nextUnlocked: boolean): HTMLElement {
+  const w = g.world;
+  const win = w.outcome === 'victoire';
+  const st = stars(g);
+  const p = w.players[0];
+  const m = g.setup.kind === 'mission' ? MISSIONS.find((x) => x.id === (g.setup as { missionId: string }).missionId) : null;
+  return el('div', { class: `screen results-screen ${win ? 'win' : 'lose'}`, testid: 'resultats' }, [
+    el('div', { class: 'scroll-card' }, [
+      el('h2', { class: 'result-title', text: win ? 'Victoire !' : 'Défaite…' }),
+      win ? el('div', { class: 'big-stars', text: '★'.repeat(st) + '☆'.repeat(3 - st) }) : null,
+      el('p', { text: win ? (m?.victory ?? 'La Cour du Givre est repoussée.') : 'Le Givre l’emporte cette fois. Reprenez des forces et retentez votre chance.' }),
+      el('div', { class: 'result-stats' }, [
+        stat('Durée', fmtTime(elapsed(g))),
+        stat('Ressources récoltées', String(p.gathered)),
+        stat('Unités formées', String(p.trained)),
+        stat('Ennemis vaincus', String(p.kills)),
+        stat('Pertes', String(p.losses)),
+      ]),
+      el('div', { class: 'portraits' }, (['lancier', 'archer', 'chevalier'] as const).map((t) => el('img', { attrs: { src: unitIcon(t, win ? 0 : 1), alt: '' } }))),
+      el('div', { class: 'row' }, [
+        btn('Rejouer', 'rejouer', () => a.replay(g)),
+        btn(g.setup.kind === 'mission' ? (win && nextUnlocked ? 'Mission suivante' : 'Carte de campagne') : 'Menu', 'continuer-resultats', g.setup.kind === 'mission' ? a.campaign : a.title, 'btn primary'),
+      ]),
+    ]),
+  ]);
+}
+
+function stat(label: string, value: string): HTMLElement {
+  return el('div', { class: 'stat' }, [el('span', { text: label }), el('b', { text: value })]);
+}

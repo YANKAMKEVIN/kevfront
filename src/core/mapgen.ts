@@ -64,8 +64,8 @@ export function generateMap(spec: MapSpec): GeneratedMap {
     // Gisements d'ambre du côté opposé au centre de la carte.
     const ang = Math.atan2(b.y - cy, b.x - cx);
     for (const off of [-0.75, 0.75]) {
-      const mx = Math.round(b.x + Math.cos(ang + off) * 5.5) - 1;
-      const my = Math.round(b.y + Math.sin(ang + off) * 5.5) - 1;
+      const mx = Math.max(2, Math.min(w - 4, Math.round(b.x + Math.cos(ang + off) * 5.5) - 1));
+      const my = Math.max(2, Math.min(h - 4, Math.round(b.y + Math.sin(ang + off) * 5.5) - 1));
       mines.push({ x: mx, y: my });
     }
     // Bosquet garanti derrière la base.

@@ -1,0 +1,158 @@
+import { audio } from './audio/sfx';
+import { music } from './audio/music';
+import type { AiLevel } from './core/ai';
+import { elapsed, newGame, stars, type GameSetup, type GameState } from './core/game';
+import { load, missionUnlocked, newProfile, recordMission, save, type Profile } from './core/save';
+import { MISSIONS, type MissionDef } from './data/missions';
+import { browserStore } from './platform/storage';
+import { Backdrop } from './ui/backdrop';
+import { clear, el } from './ui/dom';
+import { GameView } from './ui/gameview';
+import { briefingScreen, campaignScreen, resultsScreen, settingsScreen, skirmishScreen, titleScreen, type ScreenActions } from './ui/screens';
+
+/** Routeur d'écrans et propriétaire du profil sauvegardé. */
+export class App {
+  readonly store = browserStore();
+  profile: Profile;
+  game: GameView | null = null;
+  private backdrop: Backdrop | null = null;
+  private layer = el('div', { class: 'layer' });
+  loadStatus: string;
+  autoplayDefault = false;
+  turboDefault = 0;
+
+  constructor(private root: HTMLElement) {
+    const r = load(this.store);
+    this.profile = r.data;
+    this.loadStatus = r.status;
+    audio.setVolumes(this.profile.settings.sfx, this.profile.settings.music);
+    root.append(this.layer);
+    if (r.status === 'restauree') this.notice('Votre sauvegarde était abîmée : la copie de secours a été restaurée.');
+    this.showTitle();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.game) {
+        this.game.togglePause(true);
+        this.persist();
+      }
+    });
+  }
+
+  private actions: ScreenActions = {
+    newCampaign: () => this.showBriefing(MISSIONS[0] as MissionDef),
+    resume: () => this.resume(),
+    campaign: () => this.showCampaign(),
+    skirmish: () => this.screen(skirmishScreen(this.profile, this.actions)),
+    settings: () => this.screen(settingsScreen(this.profile, this.actions)),
+    title: () => this.showTitle(),
+    briefing: (m) => this.showBriefing(m),
+    startMission: (m) => this.start({ kind: 'mission', missionId: m.id }),
+    startSkirmish: (mapId: string, level: AiLevel) => this.start({ kind: 'escarmouche', mapId, level }),
+    replay: (g) => this.start(g.setup),
+    saveSettings: () => {
+      audio.setVolumes(this.profile.settings.sfx, this.profile.settings.music);
+      this.persist();
+    },
+    resetSave: () => {
+      this.profile = newProfile();
+      this.persist();
+      this.showTitle();
+    },
+  };
+
+  persist(): boolean {
+    return save(this.store, this.profile);
+  }
+
+  private notice(text: string): void {
+    const n = el('div', { class: 'notice', text });
+    this.root.append(n);
+    window.setTimeout(() => n.remove(), 6000);
+  }
+
+  private ensureBackdrop(): void {
+    if (!this.backdrop) {
+      try {
+        this.backdrop = new Backdrop(this.root);
+      } catch {
+        this.backdrop = null;
+      }
+    }
+  }
+
+  private screen(node: HTMLElement): void {
+    this.ensureBackdrop();
+    clear(this.layer);
+    this.layer.append(node);
+  }
+
+  showTitle(): void {
+    music.start('calme');
+    this.screen(titleScreen(this.profile, this.actions));
+  }
+
+  showCampaign(): void {
+    this.screen(campaignScreen(this.profile, this.actions));
+  }
+
+  showBriefing(m: MissionDef): void {
+    this.screen(briefingScreen(m, this.actions));
+  }
+
+  start(setup: GameSetup): void {
+    this.launch(newGame(setup, this.autoplayDefault));
+  }
+
+  resume(): void {
+    const b = this.profile.battle;
+    if (!b) return this.showTitle();
+    this.launch(b);
+  }
+
+  private launch(g: GameState): void {
+    audio.unlock();
+    this.backdrop?.destroy();
+    this.backdrop = null;
+    clear(this.layer);
+    this.game?.destroy();
+    this.profile.battle = g;
+    this.persist();
+    this.game = new GameView(this.layer, g, this.profile.settings, {
+      onEnd: (st) => this.finish(st),
+      onMenu: () => this.leaveGame(),
+      autosave: (st) => {
+        this.profile.battle = st;
+        this.persist();
+      },
+    });
+    this.game.turbo = this.turboDefault;
+    this.profile.seenTutorial = true;
+  }
+
+  private leaveGame(): void {
+    this.game?.destroy();
+    this.game = null;
+    this.showTitle();
+  }
+
+  private finish(g: GameState): void {
+    const p = this.profile;
+    const win = g.world.outcome === 'victoire';
+    p.battle = null;
+    if (win) p.stats.victories++;
+    else p.stats.defeats++;
+    p.stats.kills += g.world.players[0].kills;
+    p.stats.gathered += g.world.players[0].gathered;
+    p.stats.playSeconds += Math.round(elapsed(g));
+    let next = false;
+    if (win && g.setup.kind === 'mission') {
+      const id = g.setup.missionId;
+      recordMission(p, id, stars(g), elapsed(g));
+      const idx = MISSIONS.findIndex((m) => m.id === id);
+      next = idx + 1 < MISSIONS.length && missionUnlocked(p, idx + 1);
+    }
+    this.persist();
+    this.game?.destroy();
+    this.game = null;
+    this.screen(resultsScreen(g, this.actions, next));
+  }
+}

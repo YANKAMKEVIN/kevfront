@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#120E1A" />
+    <meta name="description" content="Kevfront — jeu original de stratégie en temps réel. Bâtissez une cité, levez une armée et repoussez la Cour du Givre, sur ordinateur et mobile." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Kevfront — Les Marches d'Ambre</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #120E1A; overflow: hidden; }
+      #loader { position: fixed; inset: 0; display: grid; place-content: center; gap: 18px; background: radial-gradient(circle at 50% 40%, #3B2A1E, #120E1A 70%); color: #F4E8CF; font: 700 17px system-ui, sans-serif; text-align: center; z-index: 50; transition: opacity .45s; }
+      #loader.done { opacity: 0; pointer-events: none; }
+      #loader .t { font: 900 38px Georgia, serif; letter-spacing: .14em; color: #F2B544; text-shadow: 0 0 24px #F2B54466; }
+      #loader .bar { width: min(70vw, 320px); height: 8px; border-radius: 8px; background: #0B0E1A; overflow: hidden; border: 1px solid #F2B54455; }
+      #load-bar { height: 100%; width: 10%; background: linear-gradient(90deg, #C7472E, #F2B544); transition: width .25s; }
+    </style>
+  </head>
+  <body>
+    <div id="loader"><div class="t">KEVFRONT</div><div class="bar"><div id="load-bar"></div></div><div>Les braises s'éveillent…</div></div>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "Kevfront — Les Marches d'Ambre",
+  "short_name": "Kevfront",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#120E1A",
+  "theme_color": "#120E1A",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

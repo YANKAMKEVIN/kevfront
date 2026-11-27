@@ -1,0 +1,29 @@
+# Kevfront
+
+Jeu de stratégie en temps réel compact, original, jouable au navigateur sur ordinateur et sur mobile (tactile).
+
+La Ligue de l'Ambre affronte le Givre : récoltez l'ambre et le bois, bâtissez votre foyer, formez votre armée et menez six missions de campagne, ou affrontez l'IA en escarmouche sur trois cartes et quatre niveaux.
+
+**Jouer : https://yankamkevin.github.io/kevfront/**
+
+## Contrôles
+
+- **Souris** : clic gauche pour sélectionner (glisser pour un cadre), clic droit pour déplacer, attaquer, récolter ou aider à bâtir.
+- **Clavier** : A attaquer, S stop, H tenir la position, I ouvrier inactif, Ctrl+1–9 groupes, Espace recentrer, flèches pour la caméra.
+- **Tactile** : toucher pour sélectionner et ordonner, glisser pour déplacer la vue, pincer pour zoomer, appui long pour sélection par cadre.
+
+## Technique
+
+- TypeScript strict, Vite, rendu Canvas2D avec cache de sprites et de tuiles (pensé pour le mobile).
+- Simulation déterministe à pas fixe (20 Hz), entièrement sérialisable : pathfinding A*, combat pierre-feuille-ciseaux, économie, brouillard de guerre, IA à plusieurs niveaux.
+- Sauvegarde versionnée avec somme de contrôle, copie de secours, migrations et autosauvegarde.
+- Musique et effets sonores générés en direct (Web Audio).
+- Tests : Vitest (simulation, IA, sauvegarde, campagne complète gagnée par le bot) et Playwright (bureau + mobile, parcours complet de la campagne via les vrais écrans).
+- CI GitHub Actions bloquante : typage, lint, tests unitaires, build, e2e, puis déploiement Pages.
+
+```bash
+npm install
+npm run dev      # développement
+npm run check    # typecheck + lint + tests + build
+npm run e2e      # tests de bout en bout
+```

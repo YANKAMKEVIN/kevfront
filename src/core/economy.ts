@@ -73,6 +73,13 @@ function treeDist(w: World, u: Unit, tile: number): number {
   return Math.hypot(dx, dy);
 }
 
+/** Plus rien à récolter : on dépose ce qu'on porte puis on s'arrête. */
+function stopGathering(u: Unit): void {
+  u.lastGather = null;
+  if (u.carry && u.carry.amount > 0) goReturn(u);
+  else u.order = { kind: 'idle' };
+}
+
 function goReturn(u: Unit): void {
   u.order = { kind: 'return' };
   clearPath(u);
@@ -91,7 +98,7 @@ export function updateGather(w: World, u: Unit): void {
     if (!m || m.cat !== 'mine' || m.amount <= 0) {
       const alt = nearestMine(w, u.x, u.y, 14);
       if (!alt) {
-        u.order = { kind: 'idle' };
+        stopGathering(u);
         return;
       }
       o.mine = alt.id;
@@ -115,7 +122,7 @@ export function updateGather(w: World, u: Unit): void {
   if (w.map.tiles[o.tile] !== Tile.Foret) {
     const t = nearestTree(w, u.x, u.y);
     if (t < 0) {
-      u.order = { kind: 'idle' };
+      stopGathering(u);
       return;
     }
     o.tile = t;
