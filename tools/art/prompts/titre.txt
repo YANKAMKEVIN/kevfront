@@ -1,0 +1,7 @@
+Direction artistique de "Kevfront", jeu de stratégie temps réel original (aucune marque, aucun personnage existant).
+Style : peinture numérique de fantasy douce et lumineuse, façon illustration de couverture de jeu de stratégie haut de gamme, pinceau visible, lumière dorée chaude, atmosphère légèrement brumeuse, palette maîtrisée.
+Deux factions : la Ligue de l'Ambre (bannières et toits ambre-orangé, bois clair, pierres chaudes, lanternes) et le Givre (bannières bleu glacier et blanc, armures argentées, tours de glace cristalline).
+Unités : ouvriers en tunique brune, piquiers, archers, cavaliers, catapultes en bois. Bâtiments : grand foyer en bois et pierre, caserne, tours de guet, comptoirs, mines d'ambre lumineux dans la roche.
+Aucun texte, aucune lettre, aucun logo, aucune signature, aucun cadre, aucune interface dans l'image.
+
+Format paysage 16:9 large (1792x1024). Image d'écran titre : une vallée vue de haut en trois-quarts, à gauche le foyer de la Ligue de l'Ambre avec ses toits ambre et ses lanternes au crépuscule, à droite au loin une citadelle de glace du Givre sous un ciel froid ; au centre une rivière et une armée en marche avec bannières ambre. Le tiers central haut doit rester calme (ciel) pour accueillir un titre. Épique, chaleureux, grand angle.

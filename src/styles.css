@@ -39,6 +39,11 @@ h1, h2, h3 { font-family: Cinzel, Georgia, serif; margin: 0; letter-spacing: .04
 /* ——— Écrans de menu ——— */
 .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; overflow-y: auto; touch-action: pan-y; }
 .title-screen { background: radial-gradient(ellipse at 50% 35%, rgba(18,14,26,.15), rgba(18,14,26,.75) 75%); gap: 28px; }
+.art-bg { position: fixed; inset: -2%; background: #120E1A center / cover no-repeat; z-index: -1; animation: kenburns 40s ease-in-out infinite alternate; }
+.art-bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 32%, rgba(18,14,26,.05), rgba(18,14,26,.55) 60%, rgba(18,14,26,.85)); }
+@keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.06) translate(-1%, -1%); } }
+@media (prefers-reduced-motion: reduce) { .art-bg { animation: none; } }
+.brief-art { margin: -28px -32px 18px; aspect-ratio: 16 / 7; background: #2A2018 center / cover no-repeat; border-radius: 13px 13px 0 0; border-bottom: 3px solid #7A5230; box-shadow: inset 0 -30px 40px -20px rgba(43,23,6,.5); }
 .logo { text-align: center; }
 .logo-crest img { width: 120px; height: 120px; filter: drop-shadow(0 8px 18px rgba(0,0,0,.6)); }
 .logo h1 { font-size: clamp(46px, 9vw, 92px); font-weight: 900; letter-spacing: .16em; color: var(--gold); text-shadow: 0 2px 0 #6E3E0C, 0 6px 28px rgba(0,0,0,.7), 0 0 40px rgba(242,181,68,.35); margin-top: -10px; }
@@ -70,6 +75,8 @@ h1, h2, h3 { font-family: Cinzel, Georgia, serif; margin: 0; letter-spacing: .04
 .hint { margin-top: 12px; background: rgba(122,82,48,.15); border-left: 4px solid #B9741F; padding: 10px 12px; border-radius: 6px; font-style: italic; }
 .row { display: flex; gap: 12px; justify-content: flex-end; align-items: center; margin-top: 20px; flex-wrap: wrap; }
 .briefing-screen, .results-screen, .skirmish-screen, .settings-screen { background: rgba(18,14,26,.55); }
+.briefing-screen, .results-screen { justify-content: flex-start; }
+.briefing-screen .scroll-card, .results-screen .scroll-card { margin: auto 0; flex-shrink: 0; }
 
 .panel-card { width: min(760px, 94vw); background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; padding: 22px 26px; margin-top: 56px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
 .panel-card h3 { color: var(--gold); font-size: 16px; margin: 10px 0; }
@@ -192,6 +199,10 @@ h1, h2, h3 { font-family: Cinzel, Georgia, serif; margin: 0; letter-spacing: .04
   .title-screen { gap: 14px; }
 }
 @media (max-width: 600px) {
+  .node-num { width: 34px; height: 34px; font-size: 16px; border-width: 2px; }
+  .node-label { font-size: 10px; padding: 1px 5px; }
+  .node-stars { font-size: 11px; min-height: 12px; }
+  .art-bg { background-position: 30% center; }
   .bottombar { flex-wrap: wrap; justify-content: flex-end; }
   .mini-wrap { order: 1; }
   .sel-panel { order: 0; flex-basis: 100%; max-width: none; }

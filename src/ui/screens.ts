@@ -7,6 +7,7 @@ import { Tile } from '../core/types';
 import { MISSIONS, SKIRMISH_MAPS, type MissionDef } from '../data/missions';
 import { BIOMES, ctx2d, makeCanvas, rgb } from '../render/palette';
 import { el, fmtTime } from './dom';
+import { artUrl, isArtId, preloadArt } from './art';
 import { buildingIcon, unitIcon } from './icons';
 
 export interface ScreenActions {
@@ -30,7 +31,9 @@ function btn(text: string, testid: string, onclick: () => void, cls = 'btn'): HT
 
 export function titleScreen(p: Profile, a: ScreenActions): HTMLElement {
   const progress = MISSIONS.filter((m) => p.missions[m.id]?.completed).length;
+  preloadArt(['carte', 'm1']);
   return el('div', { class: 'screen title-screen' }, [
+    el('div', { class: 'art-bg', attrs: { style: `background-image:url(${artUrl('titre')})` } }),
     el('div', { class: 'logo' }, [
       el('div', { class: 'logo-crest', html: '<img alt="" src="' + buildingIcon('citadelle') + '">' }),
       el('h1', { text: 'KEVFRONT' }),
@@ -46,7 +49,7 @@ export function titleScreen(p: Profile, a: ScreenActions): HTMLElement {
   ]);
 }
 
-const NODE_POS: Array<[number, number]> = [[14, 78], [30, 58], [47, 72], [60, 46], [76, 62], [86, 26]];
+const NODE_POS: Array<[number, number]> = [[14, 78], [30, 58], [47, 72], [60, 46], [44, 24], [86, 26]];
 
 function parchment(w: number, h: number): string {
   const c = makeCanvas(w, h);
@@ -101,7 +104,7 @@ let parchmentUrl = '';
 
 export function campaignScreen(p: Profile, a: ScreenActions): HTMLElement {
   if (!parchmentUrl) parchmentUrl = parchment(1200, 760);
-  const map = el('div', { class: 'campaign-map', attrs: { style: `background-image:url(${parchmentUrl})` } });
+  const map = el('div', { class: 'campaign-map', attrs: { style: `background-image:url(${artUrl('carte')}),url(${parchmentUrl})` } });
   MISSIONS.forEach((m, i) => {
     const [x, y] = NODE_POS[i] ?? [50, 50];
     const open = missionUnlocked(p, i);
@@ -123,6 +126,7 @@ export function campaignScreen(p: Profile, a: ScreenActions): HTMLElement {
 export function briefingScreen(m: MissionDef, a: ScreenActions): HTMLElement {
   return el('div', { class: 'screen briefing-screen' }, [
     el('div', { class: 'scroll-card' }, [
+      isArtId(m.id) ? el('div', { class: 'brief-art', testid: 'illustration', attrs: { style: `background-image:url(${artUrl(m.id)})` } }) : null,
       el('div', { class: 'subtitle', text: m.subtitle }),
       el('h2', { text: m.title }),
       ...m.briefing.map((t) => el('p', { text: t })),
