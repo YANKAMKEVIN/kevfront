@@ -29,6 +29,9 @@ export function installTestHook(app: App): void {
     /** Convertit une position monde en coordonnées écran (pour cliquer précisément). */
     toScreen: (x: number, y: number) => (app.game ? app.game.cam.toScreen(x, y) : null),
     centerOn: (x: number, y: number) => app.game?.cam.centerOn(x, y),
+    /** Compteurs du rendu (fuites mémoire, réserve de particules). */
+    renderStats: () => (app.game ? { tracked: app.game.renderer.trackedUnits(), units: app.game.game.world.units.length, pooled: app.game.renderer.effects.pooled() } : null),
+    paused: () => app.game?.paused ?? false,
   };
   (window as unknown as { __kev: typeof hook }).__kev = hook;
 }
