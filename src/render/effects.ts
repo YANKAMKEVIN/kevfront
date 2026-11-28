@@ -20,6 +20,7 @@ interface Particle {
 }
 
 const MAX_PARTICLES = 600;
+const PT = { x: 0, y: 0 };
 
 /** Particules monde (étincelles, fumée, débris, textes flottants). */
 export class Effects {
@@ -32,9 +33,32 @@ export class Effects {
     return this.seed / 2147483647;
   }
 
+  /** Particules mortes gardées pour être réutilisées (pas d'allocation en régime établi). */
+  private pool: Particle[] = [];
+
   add(p: Omit<Particle, 'life'> & { life?: number }): void {
-    if (this.list.length >= MAX_PARTICLES) this.list.shift();
-    this.list.push({ ...p, life: p.life ?? p.max });
+    let q: Particle | undefined;
+    if (this.list.length >= MAX_PARTICLES) q = this.list.shift();
+    else q = this.pool.pop();
+    if (!q) q = { kind: p.kind, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 0, size: 0, color: '' };
+    q.kind = p.kind;
+    q.x = p.x;
+    q.y = p.y;
+    q.z = p.z;
+    q.vx = p.vx;
+    q.vy = p.vy;
+    q.vz = p.vz;
+    q.max = p.max;
+    q.life = p.life ?? p.max;
+    q.size = p.size;
+    q.color = p.color;
+    q.text = p.text;
+    this.list.push(q);
+  }
+
+  /** Taille de la réserve (tests). */
+  pooled(): number {
+    return this.pool.length;
   }
 
   burst(kind: Kind, x: number, y: number, n: number, color: string, speed = 1.5, size = 0.06, max = 0.6): void {
@@ -108,14 +132,21 @@ export class Effects {
         p.vz = p.kind === 'smoke' ? 0.6 : 0.2;
       }
     }
-    this.list = this.list.filter((p) => p.life > 0);
+    // Compactage en place : les particules mortes retournent dans la réserve.
+    let n = 0;
+    for (let i = 0; i < this.list.length; i++) {
+      const p = this.list[i] as Particle;
+      if (p.life > 0) this.list[n++] = p;
+      else this.pool.push(p);
+    }
+    this.list.length = n;
   }
 
   draw(g: CanvasRenderingContext2D, cam: Camera): void {
     const sc = cam.scale;
     for (const p of this.list) {
       const t = p.life / p.max;
-      const s = cam.toScreen(p.x, p.y);
+      const s = cam.toScreenInto(p.x, p.y, PT);
       const sy = s.y - p.z * sc;
       g.globalAlpha = Math.max(0, Math.min(1, t * 1.5));
       switch (p.kind) {

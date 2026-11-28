@@ -1,6 +1,9 @@
+import { BUILDINGS } from '../data/buildings';
 import { MISSIONS } from '../data/missions';
+import { UNITS } from '../data/units';
 import type { GameState } from './game';
 import { hashString } from './rng';
+import type { Building, Mine, PlayerState, Unit } from './types';
 
 /** Version courante du format de sauvegarde. */
 export const SAVE_VERSION = 2;
@@ -97,7 +100,33 @@ export function isGameState(v: unknown): v is GameState {
   if (!Array.isArray(w.explored) || w.explored.length !== w.map.tiles.length) return false;
   if (typeof w.tick !== 'number' || typeof w.nextId !== 'number' || w.outcome !== 'en-cours') return false;
   if (g.setup.kind === 'mission' && !MISSIONS.some((m) => m.id === (g.setup as { missionId: string }).missionId)) return false;
-  return true;
+  return w.units.every(validUnit) && w.buildings.every(validBuilding) && w.mines.every(validMine) && w.players.every(validPlayer);
+}
+
+const finite = (...v: unknown[]): boolean => v.every((x) => typeof x === 'number' && Number.isFinite(x));
+const ORDER_KINDS = new Set(['idle', 'move', 'attack', 'gather', 'return', 'build', 'hold']);
+
+/* Contrôle entité par entité : une partie abîmée est jetée plutôt que de planter à la reprise. */
+function validUnit(v: unknown): boolean {
+  const u = v as Partial<Unit> | null;
+  return !!u && u.cat === 'unit' && typeof u.type === 'string' && u.type in UNITS && (u.team === 0 || u.team === 1)
+    && finite(u.id, u.x, u.y, u.hp, u.cooldown) && !!u.order && ORDER_KINDS.has(u.order.kind) && Array.isArray(u.path);
+}
+
+function validBuilding(v: unknown): boolean {
+  const b = v as Partial<Building> | null;
+  return !!b && b.cat === 'building' && typeof b.type === 'string' && b.type in BUILDINGS && (b.team === 0 || b.team === 1)
+    && finite(b.id, b.tx, b.ty, b.hp, b.built) && Array.isArray(b.queue);
+}
+
+function validMine(v: unknown): boolean {
+  const m = v as Partial<Mine> | null;
+  return !!m && m.cat === 'mine' && finite(m.id, m.tx, m.ty, m.amount);
+}
+
+function validPlayer(v: unknown): boolean {
+  const p = v as Partial<PlayerState> | null;
+  return !!p && !!p.stock && finite(p.stock.ambre, p.stock.bois) && Array.isArray(p.techs);
 }
 
 /** Reconstruit un profil sain champ par champ (valeurs invalides → défaut). */
@@ -156,9 +185,17 @@ export function deserialize(text: string): { data: Profile; migratedFrom?: numbe
 
 /** Charge la sauvegarde principale, ou la copie de secours si elle est abîmée. */
 export function load(store: KeyValueStore): LoadResult {
-  const main = store.getItem(SAVE_KEY);
+  // Un stockage qui lève (accès refusé, mode privé strict) équivaut à un stockage vide.
+  const read = (k: string): string | null => {
+    try {
+      return store.getItem(k);
+    } catch {
+      return null;
+    }
+  };
+  const main = read(SAVE_KEY);
   if (main === null) {
-    const bak = store.getItem(BACKUP_KEY);
+    const bak = read(BACKUP_KEY);
     if (bak === null) return { status: 'nouvelle', data: newProfile() };
     try {
       return { status: 'restauree', data: deserialize(bak).data, reason: 'Sauvegarde principale absente' };
@@ -171,7 +208,7 @@ export function load(store: KeyValueStore): LoadResult {
     return r.migratedFrom !== undefined ? { status: 'ok', data: r.data, migratedFrom: r.migratedFrom } : { status: 'ok', data: r.data };
   } catch (e) {
     const reason = e instanceof Error ? e.message : 'Erreur inconnue';
-    const bak = store.getItem(BACKUP_KEY);
+    const bak = read(BACKUP_KEY);
     if (bak !== null) {
       try {
         return { status: 'restauree', data: deserialize(bak).data, reason };

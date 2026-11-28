@@ -98,6 +98,35 @@ describe('sauvegarde versionnée', () => {
     expect(p.battle).toBeNull();
     expect(p.stats.victories).toBe(3);
   });
+  it('une partie aux entités abîmées est jetée (pas de plantage à la reprise)', () => {
+    const fresh = () => structuredClone(newGame({ kind: 'escarmouche', mapId: 'gue', level: 'normal' }));
+    const cases: Array<(g: ReturnType<typeof fresh>) => void> = [
+      (g) => { (g.world.units[0] as { x: unknown }).x = null; },
+      (g) => { (g.world.units[0] as { type: string }).type = 'dragon'; },
+      (g) => { (g.world.units[0] as { order: unknown }).order = { kind: 'voler' }; },
+      (g) => { (g.world.buildings[0] as { queue: unknown }).queue = 'x'; },
+      (g) => { (g.world.buildings[0] as { hp: unknown }).hp = 'beaucoup'; },
+      (g) => { (g.world.mines[0] as { amount: unknown }).amount = undefined; },
+      (g) => { (g.world.players[1].stock as { ambre: unknown }).ambre = null; },
+      (g) => { (g.world.units as unknown[]).push(null); },
+    ];
+    for (const corrupt of cases) {
+      const g = fresh();
+      expect(isGameState(g)).toBe(true);
+      corrupt(g);
+      expect(isGameState(g)).toBe(false);
+      expect(sanitize({ battle: g, stats: { victories: 2 } })).toMatchObject({ battle: null, stats: { victories: 2 } });
+    }
+  });
+  it('localStorage indisponible ou qui lève : le jeu continue', () => {
+    const broken: KeyValueStore = {
+      getItem: () => { throw new Error('SecurityError'); },
+      setItem: () => { throw new Error('SecurityError'); },
+      removeItem: () => { throw new Error('SecurityError'); },
+    };
+    expect(save(broken, newProfile())).toBe(false);
+    expect(load(broken)).toEqual({ status: 'nouvelle', data: newProfile() });
+  });
   it('quota dépassé : on sauvegarde sans la partie en cours', () => {
     const s = memStore();
     let calls = 0;
