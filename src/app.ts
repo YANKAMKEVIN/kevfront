@@ -30,10 +30,19 @@ export class App {
     if (r.status === 'restauree') this.notice('Votre sauvegarde était abîmée : la copie de secours a été restaurée.');
     this.showTitle();
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.game) {
-        this.game.togglePause(true);
-        this.persist();
-      }
+      // Onglet caché ou application en arrière-plan : on met en pause, on sauvegarde
+      // et on coupe le son (le navigateur suspend déjà requestAnimationFrame).
+      if (document.hidden) {
+        audio.suspend();
+        if (this.game) {
+          this.game.togglePause(true);
+          this.persist();
+        }
+      } else audio.resume();
+    });
+    // Safari iOS ne déclenche pas toujours visibilitychange avant de tuer la page.
+    window.addEventListener('pagehide', () => {
+      if (this.game) this.persist();
     });
   }
 

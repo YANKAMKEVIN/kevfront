@@ -9,6 +9,7 @@ class AudioEngine {
   musicGain: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
   private last = new Map<Sfx, number>();
+  private wasRunning = false;
   sfxVolume = 0.8;
   musicVolume = 0.5;
 
@@ -30,6 +31,20 @@ class AudioEngine {
     this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  }
+
+  /** Coupe le son pendant que la page est cachée (économise la batterie sur mobile). */
+  suspend(): void {
+    if (this.ctx && this.ctx.state === 'running') {
+      this.wasRunning = true;
+      void this.ctx.suspend();
+    }
+  }
+
+  /** Relance le son au retour, seulement s'il jouait avant la mise en veille. */
+  resume(): void {
+    if (this.ctx && this.wasRunning && this.ctx.state === 'suspended') void this.ctx.resume();
+    this.wasRunning = false;
   }
 
   setVolumes(sfx: number, music: number): void {
