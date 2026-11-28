@@ -1,7 +1,9 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 export async function freshStart(page: Page): Promise<void> {
   await page.goto('/');
+  // Garde-fou : la page servie est bien ce jeu (et pas un autre serveur sur le même port).
+  await expect(page).toHaveTitle(/Assaut/);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.getByTestId('nouvelle-partie').waitFor();

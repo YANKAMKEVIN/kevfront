@@ -20,8 +20,9 @@ La Ligue de l'Ambre affronte le Givre : récoltez l'ambre et le bois, bâtissez 
 - Simulation déterministe à pas fixe (20 Hz), entièrement sérialisable : pathfinding A*, combat pierre-feuille-ciseaux, économie, brouillard de guerre, IA à plusieurs niveaux.
 - Sauvegarde versionnée avec somme de contrôle, copie de secours, migrations et autosauvegarde.
 - Musique et effets sonores générés en direct (Web Audio).
-- Tests : Vitest (simulation, IA, sauvegarde, campagne complète gagnée par le bot, matchs IA contre IA complets, rejeu déterministe d'un journal d'ordres, fuzz d'ordres avec invariants) et Playwright (bureau + mobile : parcours complet de la campagne via les vrais écrans, gestes tactiles, onglet caché).
+- Tests : Vitest (simulation, IA, sauvegarde, campagne complète gagnée par le bot, matchs IA contre IA complets, rejeu déterministe d'un journal d'ordres, fuzz d'ordres avec invariants) et Playwright (bureau + mobile : parcours complet de la campagne via les vrais écrans, gestes tactiles dont la pose d'un bâtiment au doigt, onglet caché, mesure de performance avec 200 unités en bataille).
 - Rendu sans allocation par image dans les boucles chaudes (liste d'affichage et particules recyclées), DPR plafonné, pause et sauvegarde quand l'onglet est caché.
+- IA : l'IA difficile compare les armées avant d'attaquer (elle bat l'IA normale des deux côtés), ne pose jamais de comptoir au pied de l'ennemi et, quand elle joue le camp du joueur, envoie un éclaireur découvrir l'emplacement avant de bâtir.
 - CI GitHub Actions bloquante : typage, lint, tests unitaires, build, e2e, puis déploiement Pages.
 
 ```bash
