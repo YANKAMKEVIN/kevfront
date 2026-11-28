@@ -25,6 +25,14 @@ export class Camera {
     return { x: (wx - this.x) * this.scale + this.viewW / 2, y: (wy - this.y) * this.scale + this.viewH / 2 };
   }
 
+  /** Variante sans allocation de `toScreen` pour les boucles de rendu. */
+  toScreenInto(wx: number, wy: number, out: { x: number; y: number }): { x: number; y: number } {
+    const sc = this.scale;
+    out.x = (wx - this.x) * sc + this.viewW / 2;
+    out.y = (wy - this.y) * sc + this.viewH / 2;
+    return out;
+  }
+
   pan(dxPx: number, dyPx: number): void {
     this.x += dxPx / this.scale;
     this.y += dyPx / this.scale;
