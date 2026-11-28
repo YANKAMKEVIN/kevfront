@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // Port configurable pour ne pas entrer en collision avec un autre serveur local.
+// Jamais de réutilisation d'un serveur existant : sur une machine partagée, un
+// autre projet peut occuper le port (freshStart vérifie aussi le titre de la page).
 const port = Number(process.env.E2E_PORT ?? 4173);
 
 export default defineConfig({
@@ -11,7 +13,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: `http://localhost:${port}`, trace: 'off', screenshot: 'only-on-failure' },
-  webServer: { command: `npx vite preview --port ${port} --strictPort`, url: `http://localhost:${port}`, reuseExistingServer: !process.env.CI, timeout: 60_000 },
+  webServer: { command: `npx vite preview --port ${port} --strictPort`, url: `http://localhost:${port}`, reuseExistingServer: false, timeout: 60_000 },
   projects: [
     { name: 'bureau', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },

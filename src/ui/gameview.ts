@@ -14,6 +14,8 @@ import { ctx2d } from '../render/palette';
 import { Renderer, type ViewState } from '../render/renderer';
 import { center } from '../core/world';
 import { Controls } from './controls';
+import { FrameMeter } from './frameMeter';
+import { handleEvents } from './gameEvents';
 import { Hud } from './hud';
 
 export type Mode = { kind: 'normal' } | { kind: 'build'; type: BuildingType } | { kind: 'attaque' } | { kind: 'ralliement' };
@@ -40,6 +42,7 @@ export class GameView {
   turbo = 0;
   groups = new Map<number, number[]>();
   alerts: MinimapAlert[] = [];
+  readonly meter = new FrameMeter();
   private raf = 0;
   private last = 0;
   private acc = 0;
@@ -95,7 +98,9 @@ export class GameView {
 
   private readonly frame = (now: number): void => {
     this.raf = requestAnimationFrame(this.frame);
-    const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
+    const t0 = performance.now();
+    const gap = this.last ? now - this.last : 0;
+    const dt = Math.min(0.1, gap / 1000);
     this.last = now;
     const w = this.game.world;
     if (!this.paused && w.outcome === 'en-cours') {
@@ -124,6 +129,7 @@ export class GameView {
       drawMinimap(this.hud.minimap, w, this.renderer.terrain, this.cam, this.alerts, this.renderer.time);
     }
     this.hud.update(dt);
+    this.meter.add(performance.now() - t0, gap);
     if (w.outcome !== 'en-cours' && !this.ended) {
       this.ended = true;
       music.setMood('calme');
@@ -136,67 +142,12 @@ export class GameView {
     this.renderer.snapshot();
     updateGame(this.game);
     this.renderer.onEvents();
-    this.handleEvents();
+    handleEvents(this);
     this.saveTimer += DT;
     if (this.saveTimer >= 30 && this.turbo === 0) {
       this.saveTimer = 0;
       this.cb.autosave(this.game);
     }
-  }
-
-  private handleEvents(): void {
-    const w = this.game.world;
-    let combat = false;
-    for (const e of w.events) {
-      const vis = 'x' in e && 'y' in e ? isVisible(w, e.x, e.y) : true;
-      switch (e.t) {
-        case 'shoot':
-          if (vis) audio.play('tir');
-          combat = true;
-          break;
-        case 'hit':
-          if (vis) audio.play('impact');
-          break;
-        case 'death':
-          if (vis) audio.play('mort');
-          break;
-        case 'destroyed':
-          if (vis) audio.play('effondrement');
-          break;
-        case 'built':
-          if (e.team === 0) {
-            audio.play('construit');
-            this.hud.toast(`${BUILDINGS[e.buildingType].name} terminé${e.buildingType === 'tour' || e.buildingType === 'forge' || e.buildingType === 'ecurie' || e.buildingType === 'citadelle' || e.buildingType === 'caserne' ? 'e' : ''}`);
-          }
-          break;
-        case 'trained':
-          if (e.team === 0) audio.play('forme');
-          break;
-        case 'tech':
-          if (e.team === 0) {
-            audio.play('recherche');
-            this.hud.toast('Recherche terminée');
-          }
-          break;
-        case 'gathered':
-          if (e.team === 0 && isVisible(w, e.x, e.y)) audio.play('recolte');
-          break;
-        case 'underAttack':
-          if (e.team === 0) {
-            audio.play('alerte');
-            this.alerts.push({ x: e.x, y: e.y, t: this.renderer.time });
-            this.hud.toast('Nous sommes attaqués !', 'alerte', { x: e.x, y: e.y });
-          }
-          break;
-        case 'message':
-          this.hud.toast(e.text, 'alerte');
-          break;
-        default:
-          break;
-      }
-    }
-    if (combat) music.setMood('bataille');
-    else if (w.tick % 400 === 0) music.setMood('calme');
   }
 
   // ——— Sélection ———
