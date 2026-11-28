@@ -73,6 +73,9 @@ export class Controls {
       }, 380);
     } else if (this.touches.size === 2) {
       window.clearTimeout(this.longPress);
+      // Un geste à deux doigts n'est jamais un toucher bref : sans cela, relever les doigts
+      // après un pincement presque immobile déclenchait une sélection ou un ordre fantôme.
+      this.gestureMoved = true;
       this.boxing = false;
       this.gv.view.box = null;
       const [a, b] = [...this.touches.values()] as [Touch, Touch];
