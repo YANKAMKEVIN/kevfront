@@ -29,6 +29,21 @@ describe('matchs IA contre IA complets (headless)', () => {
     });
   }
 
+  // Avant : l'IA difficile lançait sa vague contre une défense égale et perdait
+  // contre l'IA normale, de quelque côté qu'elle joue.
+  for (const mapId of ['vallee', 'gue', 'col']) {
+    it(`${mapId} : l’IA difficile côté joueur bat l’IA normale`, () => {
+      const { g, violations } = match(mapId, 'difficile', 'normal', 1500);
+      expect(violations).toEqual([]);
+      expect(g.world.outcome).toBe('victoire');
+    });
+    it(`${mapId} : l’IA difficile côté ennemi bat l’IA normale`, () => {
+      const { g, violations } = match(mapId, 'normal', 'difficile', 1500);
+      expect(violations).toEqual([]);
+      expect(g.world.outcome).toBe('defaite');
+    });
+  }
+
   it('l’IA normale bat l’IA facile', () => {
     const { g, violations } = match('gue', 'normal', 'facile', 1500);
     expect(violations).toEqual([]);

@@ -1,7 +1,9 @@
 import { BUILDINGS } from '../data/buildings';
 import { TECHS, UNITS } from '../data/units';
-import { commandAttack, commandBuild, commandGather, commandMove, commandResearch, commandTrain, placementError, techAvailable } from './commands';
+import { commandBuild, commandGather, commandMove, commandResearch, commandTrain, placementError, techAvailable } from './commands';
 import { nearestDropoff, nearestMine, nearestTree } from './economy';
+import { attackNearest, findThreat, strongerThanEnemy } from './aiAttack';
+import { exploreToward } from './aiScout';
 import { isBlocked } from './runtime';
 import type { Building, BuildingType, Team, TechId, Unit, UnitType, World } from './types';
 import { canAfford, center, popCap, popUsed, requirementMet } from './world';
@@ -21,6 +23,8 @@ export interface AiState {
   wave: number[];
   /** Seconde à partir de laquelle la première attaque est possible. */
   firstAttack: number;
+  /** Unité partie découvrir un emplacement (camp du joueur seulement). */
+  scout?: number;
 }
 
 interface LevelCfg {
@@ -63,7 +67,7 @@ export function aiThink(w: World, ai: AiState): void {
     return;
   }
   economy(w, ai, workers, blds);
-  if (ai.builds) construction(w, ai, workers, blds);
+  if (ai.builds) construction(w, ai, mine, workers, blds);
   research(w, ai, blds);
   military(w, ai, army, blds);
 }
@@ -109,21 +113,40 @@ function economy(w: World, ai: AiState, workers: Unit[], blds: Building[]): void
 }
 
 /** Gisement à exploiter loin de tout dépôt : justifie un comptoir avancé. */
-function expansionMine(w: World, blds: Building[]): { x: number; y: number } | null {
+function expansionMine(w: World, team: Team, blds: Building[]): { x: number; y: number } | null {
   const drops = blds.filter((b) => BUILDINGS[b.type].dropoff);
   if (drops.length === 0) return null;
   const near = w.mines.some((m) => drops.some((d) => Math.hypot(center(d).x - center(m).x, center(d).y - center(m).y) < 9));
   if (near) return null;
-  const hall = drops[0] as Building;
-  const m = nearestMine(w, center(hall).x, center(hall).y);
-  return m ? center(m) : null;
+  const hall = center(drops[0] as Building);
+  // Le gisement libre le plus proche : jamais sous le nez de l'ennemi, sinon le
+  // comptoir est détruit aussitôt posé et l'IA le repose en boucle.
+  let best: { x: number; y: number } | null = null;
+  let bd = Infinity;
+  for (const m of w.mines) {
+    if (m.amount <= 0) continue;
+    const c = center(m);
+    const d = Math.hypot(c.x - hall.x, c.y - hall.y);
+    if (d < bd && !contested(w, team, c.x, c.y)) {
+      bd = d;
+      best = c;
+    }
+  }
+  return best;
+}
+
+/** Un bâtiment ou un soldat ennemi se trouve-t-il à moins de 10 cases ? */
+function contested(w: World, team: Team, x: number, y: number): boolean {
+  for (const b of w.buildings) if (b.team !== team && Math.hypot(center(b).x - x, center(b).y - y) < 10) return true;
+  for (const u of w.units) if (u.team !== team && u.type !== 'ouvrier' && Math.hypot(u.x - x, u.y - y) < 10) return true;
+  return false;
 }
 
 function underConstruction(blds: Building[]): Building[] {
   return blds.filter((b) => b.built < 1);
 }
 
-function construction(w: World, ai: AiState, workers: Unit[], blds: Building[]): void {
+function construction(w: World, ai: AiState, mine: Unit[], workers: Unit[], blds: Building[]): void {
   const team = ai.team;
   const cfg = LEVELS[ai.level];
   const pending = underConstruction(blds);
@@ -145,7 +168,7 @@ function construction(w: World, ai: AiState, workers: Unit[], blds: Building[]):
   const housesPending = pending.some((b) => b.type === 'foyer');
   const producers = blds.filter((b) => BUILDINGS[b.type].trains.length > 0).length;
   if (cap < 120 && cap - used <= 2 + producers * 2 && !housesPending) want = 'foyer';
-  const exp = !want && !pending.some((b) => b.type === 'comptoir') ? expansionMine(w, blds) : null;
+  const exp = !want && !pending.some((b) => b.type === 'comptoir') ? expansionMine(w, team, blds) : null;
   if (exp && canAfford(w.players[team], BUILDINGS.comptoir.cost)) {
     const spot = spiral(w, team, 'comptoir', Math.floor(exp.x), Math.floor(exp.y), 2, 7);
     const builder = spot && pickBuilder(workers, spot);
@@ -153,6 +176,8 @@ function construction(w: World, ai: AiState, workers: Unit[], blds: Building[]):
       commandBuild(w, team, [builder.id], 'comptoir', spot.tx, spot.ty);
       return;
     }
+    // Gisement encore dans le brouillard (camp du joueur) : on va le découvrir.
+    if (!spot && exploreToward(w, ai, mine, exp.x, exp.y)) return;
   }
   if (!want) {
     const counts: Partial<Record<BuildingType, number>> = {};
@@ -167,6 +192,7 @@ function construction(w: World, ai: AiState, workers: Unit[], blds: Building[]):
     }
   }
   if (!want || !requirementMet(w, team, want) || !canAfford(w.players[team], BUILDINGS[want].cost)) return;
+  if (want === 'comptoir' && outpostUnexplored(w, ai, mine, hall)) return;
   const spot = findSpot(w, team, want, hall);
   if (!spot) return;
   const builder = pickBuilder(workers, spot);
@@ -179,6 +205,14 @@ function needOutpost(w: World, blds: Building[]): boolean {
   if (!hall) return false;
   const c = center(hall);
   return nearestTree(w, c.x, c.y, 7) < 0;
+}
+
+/** Le comptoir va près de la forêt la plus proche : si elle n'est pas découverte, on l'explore d'abord. */
+function outpostUnexplored(w: World, ai: AiState, mine: Unit[], hall: Building): boolean {
+  const c = center(hall);
+  const t = nearestTree(w, c.x, c.y, 18);
+  if (t < 0) return false;
+  return exploreToward(w, ai, mine, (t % w.map.w) + 0.5, Math.floor(t / w.map.w) + 0.5);
 }
 
 function pickBuilder(workers: Unit[], near: { tx: number; ty: number }): Unit | null {
@@ -249,6 +283,9 @@ function research(w: World, ai: AiState, blds: Building[]): void {
   }
 }
 
+/** Niveaux qui comparent les armées avant d'attaquer. */
+const WEIGHS_FORCES: Record<AiLevel, boolean> = { facile: false, normal: false, difficile: true, bot: true };
+
 const COMPOSITION: Array<[UnitType, number]> = [['lancier', 3], ['archer', 3], ['chevalier', 2], ['baliste', 1]];
 
 function military(w: World, ai: AiState, army: Unit[], blds: Building[]): void {
@@ -297,10 +334,10 @@ function military(w: World, ai: AiState, army: Unit[], blds: Building[]): void {
   const secs = w.tick / 20;
   const need = cfg.wave + ai.waves * cfg.waveGrow;
   ai.wave = ai.wave.filter((id) => army.some((u) => u.id === id));
-  // Le bot évalue le rapport de force avant de lancer une vague.
-  const enemyArmy = ai.level === 'bot' ? w.units.filter((u) => u.team !== team && u.type !== 'ouvrier').reduce((n, u) => n + UNITS[u.type].pop, 0) : 0;
-  const homePower = home.reduce((n, u) => n + UNITS[u.type].pop, 0);
-  const strongEnough = ai.level !== 'bot' || homePower >= enemyArmy * 1.4 || homePower >= 60;
+  // Le bot et l'IA difficile évaluent le rapport de force avant de lancer une
+  // vague : sans cela, l'IA difficile jetait son armée contre une défense égale
+  // (tour comprise) et perdait contre l'IA normale.
+  const strongEnough = !WEIGHS_FORCES[ai.level] || strongerThanEnemy(w, team, home);
   if (ai.wave.length === 0 && secs >= ai.firstAttack && home.length >= need && !threat && strongEnough) {
     ai.wave = home.map((u) => u.id);
     ai.waves++;
@@ -317,71 +354,4 @@ function military(w: World, ai: AiState, army: Unit[], blds: Building[]): void {
     }
     attackNearest(w, ai, wave);
   }
-}
-
-function attackNearest(w: World, ai: AiState, army: Unit[]): void {
-  if (army.length === 0) return;
-  let sx = 0;
-  let sy = 0;
-  for (const u of army) {
-    sx += u.x;
-    sy += u.y;
-  }
-  sx /= army.length;
-  sy /= army.length;
-  let target: { x: number; y: number } | null = null;
-  let bd = Infinity;
-  for (const b of w.buildings) {
-    if (b.team === ai.team) continue;
-    const c = center(b);
-    const d = Math.hypot(c.x - sx, c.y - sy);
-    if (d < bd) {
-      bd = d;
-      target = c;
-    }
-  }
-  if (!target) {
-    for (const u of w.units) {
-      if (u.team === ai.team) continue;
-      const d = Math.hypot(u.x - sx, u.y - sy);
-      if (d < bd) {
-        bd = d;
-        target = { x: u.x, y: u.y };
-      }
-    }
-  }
-  if (!target) return;
-  // Les traînards rejoignent le groupe avant de foncer sur la cible.
-  const idle = army.filter((u) => u.order.kind === 'idle' || (u.order.kind === 'move' && u.path.length === 0));
-  const far = idle.filter((u) => Math.hypot(u.x - sx, u.y - sy) > 7);
-  const ready = idle.filter((u) => Math.hypot(u.x - sx, u.y - sy) <= 7);
-  if (far.length) commandMove(w, ai.team, far.map((u) => u.id), sx, sy, true);
-  const siege = ready.filter((u) => u.type === 'baliste');
-  const others = ready.filter((u) => u.type !== 'baliste');
-  if (others.length) commandMove(w, ai.team, others.map((u) => u.id), target.x, target.y, true);
-  for (const s of siege) {
-    let best: Building | null = null;
-    let bdist = Infinity;
-    for (const b of w.buildings) {
-      if (b.team === ai.team) continue;
-      const d = Math.hypot(center(b).x - s.x, center(b).y - s.y);
-      if (d < bdist) {
-        bdist = d;
-        best = b;
-      }
-    }
-    if (best) commandAttack(w, ai.team, [s.id], best.id);
-    else commandMove(w, ai.team, [s.id], target.x, target.y, true);
-  }
-}
-
-function findThreat(w: World, team: Team, blds: Building[]): { x: number; y: number } | null {
-  for (const u of w.units) {
-    if (u.team === team) continue;
-    for (const b of blds) {
-      const c = center(b);
-      if (Math.hypot(u.x - c.x, u.y - c.y) < 11) return { x: u.x, y: u.y };
-    }
-  }
-  return null;
 }
