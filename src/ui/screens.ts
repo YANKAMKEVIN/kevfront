@@ -127,9 +127,15 @@ export function campaignScreen(p: Profile, a: ScreenActions): HTMLElement {
     if (open && !rec?.completed) node.dataset.autofocus = '';
     map.append(node);
   });
+  // Sur téléphone debout, la carte est plus large que l'écran et défile : on centre la mission à jouer.
+  const scroller = el('div', { class: 'campaign-scroll' }, [map]);
+  requestAnimationFrame(() => {
+    const target = map.querySelector<HTMLElement>('[data-autofocus]') ?? [...map.querySelectorAll<HTMLElement>('.node.done')].pop();
+    if (target && scroller.scrollWidth > scroller.clientWidth) scroller.scrollLeft = map.offsetLeft + target.offsetLeft - scroller.clientWidth / 2;
+  });
   return el('div', { class: 'screen campaign-screen' }, [
     el('div', { class: 'screen-head' }, [btn('‹ Retour', 'retour', a.title, 'btn small'), el('h2', { text: 'Campagne — Les Marches d’Ambre' })]),
-    map,
+    scroller,
   ]);
 }
 
@@ -257,6 +263,9 @@ export function resultsScreen(g: GameState, a: ScreenActions, nextUnlocked: bool
   const st = stars(g);
   const p = w.players[0];
   const m = g.setup.kind === 'mission' ? MISSIONS.find((x) => x.id === (g.setup as { missionId: string }).missionId) : null;
+  // « Mission suivante » ouvre bien le briefing de la mission suivante (et non la carte).
+  const next = win && nextUnlocked && m ? MISSIONS[MISSIONS.indexOf(m) + 1] : undefined;
+  const cont = g.setup.kind !== 'mission' ? a.title : next ? () => a.briefing(next) : a.campaign;
   return el('div', { class: `screen results-screen ${win ? 'win' : 'lose'}`, testid: 'resultats' }, [
     el('div', { class: 'scroll-card' }, [
       el('h2', { class: 'result-title', text: win ? 'Victoire !' : 'Défaite…' }),
@@ -272,7 +281,7 @@ export function resultsScreen(g: GameState, a: ScreenActions, nextUnlocked: bool
       el('div', { class: 'portraits' }, (['lancier', 'archer', 'chevalier'] as const).map((t) => el('img', { attrs: { src: unitIcon(t, win ? 0 : 1), alt: '' } }))),
       el('div', { class: 'row' }, [
         btn('Rejouer', 'rejouer', () => a.replay(g)),
-        auto(btn(g.setup.kind === 'mission' ? (win && nextUnlocked ? 'Mission suivante' : 'Carte de campagne') : 'Menu', 'continuer-resultats', g.setup.kind === 'mission' ? a.campaign : a.title, 'btn primary')),
+        auto(btn(g.setup.kind === 'mission' ? (next ? 'Mission suivante' : 'Carte de campagne') : 'Menu', 'continuer-resultats', cont, 'btn primary')),
       ]),
     ]),
   ]);
