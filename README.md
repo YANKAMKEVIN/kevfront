@@ -52,6 +52,21 @@ npm run mobile:test     # parcours au doigt sur un Android branché (adb)
 
 Signature : `bash mobile/creer-cle.sh kevfront` crée la clé et l'enregistre dans les secrets GitHub (jamais dans le dépôt).
 
+## Appli iOS
+
+Le même jeu existe en appli iPhone et iPad (Capacitor), construite et lancée sur un simulateur iPhone à chaque PR (`.github/workflows/ios.yml`, `e2e/ios.mjs`).
+
+- **Usages d'iOS** : plein écran sans barre d'état, indicateur d'accueil discret (un premier glisser du bas ne quitte pas la partie par mégarde), interface hors de l'encoche et de la barre d'accueil (`env(safe-area-inset-*)`), pas de rebond de la page. Le **glisser depuis le bord gauche** fait ce que fait le bouton retour d'Android ; l'appli ne se ferme jamais d'elle-même (règle de l'App Store). En arrière-plan, la partie se met en pause.
+- **Icône et démarrage** : `npm run mobile:icones-ios` (même source que l'icône Android).
+- **Version** : `npm run mobile:ios` reprend la version de `package.json` (et le numéro de build, comme le versionCode d'Android).
+
+```bash
+npm run mobile:ios      # jeu construit -> ios/ (Mac avec Xcode pour la suite)
+open ios/App/App.xcodeproj
+```
+
+**Ce qu'il reste à faire de ton côté (Kevin)** : sans compte Apple Developer (99 $ par an), l'appli n'est pas signée ; elle tourne sur le simulateur mais ne s'installe ni sur un vrai iPhone, ni sur TestFlight, ni sur l'App Store. Avec le compte, il faudra créer l'identifiant `dev.kevin.kevfront` dans App Store Connect et ajouter aux secrets du dépôt le certificat de distribution et une clé d'API App Store Connect ; la CI pourra alors publier sur TestFlight.
+
 ## À décider par Kevin
 
 - **IA difficile** : elle compare maintenant les armées avant d'attaquer (`WEIGHS_FORCES` dans `src/core/ai.ts`) et bat l'IA normale ; pour revenir à l'ancien comportement : `WEIGHS_FORCES.difficile = false`.

@@ -20,3 +20,13 @@ export function preloadArt(ids: readonly ArtId[]): void {
     img.src = artUrl(id);
   }
 }
+
+/** Nombre d'illustrations que le navigateur sait décoder (vérifié dans l'appli iOS : WebKit doit toutes les lire). */
+export async function decodableArt(ids: readonly ArtId[] = ART_IDS): Promise<number> {
+  const ok = await Promise.all(ids.map((id) => {
+    const img = new Image();
+    img.src = artUrl(id);
+    return img.decode().then(() => true, () => false);
+  }));
+  return ok.filter(Boolean).length;
+}
