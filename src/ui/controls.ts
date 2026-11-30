@@ -238,12 +238,7 @@ export class Controls {
     if (activatesFocused(e) && (e.target as HTMLElement).matches(':focus-visible')) return;
     const k = e.key.toLowerCase();
     this.keys.add(k);
-    if (k === 'escape') {
-      if (gv.mode.kind !== 'normal') gv.setMode({ kind: 'normal' });
-      else if (gv.view.selected.size) gv.select([]);
-      else gv.togglePause();
-      return;
-    }
+    if (k === 'escape') return gv.escape();
     if (k === 'p' || k === 'f10') return gv.togglePause();
     if (gv.paused) return;
     if (/^[1-9]$/.test(k)) {

@@ -9,6 +9,7 @@ import { focusFirst } from './ui/a11y';
 import { Backdrop } from './ui/backdrop';
 import { clear, el } from './ui/dom';
 import { GameView } from './ui/gameview';
+import type { ActionRetour, EtatRetour } from './native/retour';
 import { briefingScreen, campaignScreen, resultsScreen, settingsScreen, skirmishScreen, titleScreen, type ScreenActions } from './ui/screens';
 
 /** Routeur d'écrans et propriétaire du profil sauvegardé. */
@@ -23,6 +24,8 @@ export class App {
   turboDefault = 0;
   /** Action d'Échap sur l'écran de menu affiché (retour à l'écran précédent). */
   private back: (() => void) | null = null;
+  /** L'écran titre est affiché. */
+  private onTitle = false;
   /** Dernière interaction au clavier (et non au pointeur) : le focus suit alors les écrans. */
   private keyboard = false;
 
@@ -39,13 +42,7 @@ export class App {
     document.addEventListener('visibilitychange', () => {
       // Onglet caché ou application en arrière-plan : on met en pause, on sauvegarde
       // et on coupe le son (le navigateur suspend déjà requestAnimationFrame).
-      if (document.hidden) {
-        audio.suspend();
-        if (this.game) {
-          this.game.togglePause(true);
-          this.persist();
-        }
-      } else audio.resume();
+      this.veille(document.hidden);
     });
     // Safari iOS ne déclenche pas toujours visibilitychange avant de tuer la page.
     window.addEventListener('pagehide', () => {
@@ -104,6 +101,7 @@ export class App {
   };
 
   private screen(node: HTMLElement, back: (() => void) | null = null): void {
+    this.onTitle = false;
     this.ensureBackdrop();
     clear(this.layer);
     this.layer.append(node);
@@ -115,6 +113,29 @@ export class App {
   showTitle(): void {
     music.start('calme');
     this.screen(titleScreen(this.profile, this.actions));
+    this.onTitle = true;
+  }
+
+  /** Écran affiché, pour le bouton retour de l'appli (src/native/retour.ts). */
+  etatRetour(): EtatRetour {
+    return { ecran: this.game ? 'jeu' : this.onTitle ? 'titre' : 'menu', precedent: !!this.back };
+  }
+
+  /** Bouton retour de l'appli : Échap en bataille, écran précédent ou titre sur un menu. */
+  retour(a: Exclude<ActionRetour, 'quitter'>): void {
+    if (a === 'echap') this.game?.escape();
+    else if (a === 'precedent') this.back?.();
+    else this.showTitle();
+  }
+
+  /** Appli en arrière-plan : bataille en pause et enregistrée, son coupé (comme un onglet caché). */
+  veille(cachee: boolean): void {
+    if (!cachee) return audio.resume();
+    audio.suspend();
+    if (this.game) {
+      this.game.togglePause(true);
+      this.persist();
+    }
   }
 
   showCampaign(): void {

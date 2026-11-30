@@ -1,0 +1,18 @@
+{
+  "appId": "dev.kevin.kevfront",
+  "appName": "Assaut",
+  "webDir": "dist",
+  "backgroundColor": "#120e1a",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#120e1a",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable",
+      "hidden": true
+    }
+  }
+}
