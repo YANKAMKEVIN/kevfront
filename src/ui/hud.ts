@@ -1,6 +1,7 @@
 import { audio } from '../audio/sfx';
 import { popCap, popUsed } from '../core/world';
 import { mission } from '../core/game';
+import { focusFirst, trapTab } from './a11y';
 import { clear, el, fmtTime } from './dom';
 import type { GameView } from './gameview';
 import { resIcon } from './icons';
@@ -16,7 +17,9 @@ export class Hud {
   private clock = el('span', { class: 'clock' });
   private objectives = el('div', { class: 'objectives', testid: 'objectifs' });
   private toasts = el('div', { class: 'toasts' });
-  private pause = el('div', { class: 'pause hidden', testid: 'pause' });
+  private pause = el('div', { class: 'pause hidden', testid: 'pause', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pause-titre' } });
+  /** Élément qui avait le focus avant l'ouverture de la pause (rendu à la fermeture). */
+  private beforePause: HTMLElement | null = null;
   private boxBtn: HTMLButtonElement;
   private panel: SelectionPanel;
   private timer = 0;
@@ -98,7 +101,7 @@ export class Hud {
     });
     this.pause.append(
       el('div', { class: 'pause-box' }, [
-        el('h2', { text: 'Pause' }),
+        el('h2', { text: 'Pause', attrs: { id: 'pause-titre' } }),
         el('p', { class: 'muted', text: gv.missionTitle() }),
         el('button', { class: 'btn primary', text: 'Reprendre', testid: 'reprendre', onclick: () => gv.togglePause(false) }),
         speedBtn,
@@ -109,7 +112,24 @@ export class Hud {
   }
 
   showPause(on: boolean): void {
+    const wasOpen = !this.pause.classList.contains('hidden');
     this.pause.classList.toggle('hidden', !on);
+    if (on && !wasOpen) {
+      // Le focus entre dans la fenêtre : Entrée reprend la partie, Tab reste dedans.
+      const a = document.activeElement;
+      this.beforePause = a instanceof HTMLElement && a !== document.body ? a : null;
+      focusFirst(this.pause);
+    } else if (!on && wasOpen) {
+      const back = this.beforePause;
+      this.beforePause = null;
+      if (back && back.isConnected) back.focus({ preventScroll: true });
+      else if (this.pause.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    }
+  }
+
+  /** Piège Tab dans la fenêtre de pause ouverte. */
+  trapPause(e: KeyboardEvent): boolean {
+    return trapTab(this.pause, e);
   }
 
   refresh(): void {

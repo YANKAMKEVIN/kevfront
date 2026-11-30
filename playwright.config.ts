@@ -12,7 +12,15 @@ export default defineConfig({
   workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: `http://localhost:${port}`, trace: 'off', screenshot: 'only-on-failure' },
+  // Captures de référence rangées par profil, sans suffixe de plateforme (CI Linux).
+  snapshotPathTemplate: '{testDir}/captures/{projectName}/{arg}{ext}',
+  use: {
+    baseURL: `http://localhost:${port}`,
+    trace: 'off',
+    screenshot: 'only-on-failure',
+    // Rendu des polices identique d'une machine à l'autre (captures de référence).
+    launchOptions: { args: ['--font-render-hinting=none'] },
+  },
   webServer: { command: `npx vite preview --port ${port} --strictPort`, url: `http://localhost:${port}`, reuseExistingServer: false, timeout: 60_000 },
   projects: [
     { name: 'bureau', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } } },

@@ -25,6 +25,12 @@ export interface ScreenActions {
   resetSave: () => void;
 }
 
+/** Marque l'élément qui reçoit le focus quand l'écran s'ouvre au clavier. */
+function auto<T extends HTMLElement>(e: T): T {
+  e.dataset.autofocus = '';
+  return e;
+}
+
 function btn(text: string, testid: string, onclick: () => void, cls = 'btn'): HTMLButtonElement {
   return el('button', { class: cls, text, testid, onclick: () => { audio.unlock(); audio.play('clic'); onclick(); } });
 }
@@ -109,12 +115,16 @@ export function campaignScreen(p: Profile, a: ScreenActions): HTMLElement {
     const [x, y] = NODE_POS[i] ?? [50, 50];
     const open = missionUnlocked(p, i);
     const rec = p.missions[m.id];
-    const node = el('button', { class: `node${open ? '' : ' locked'}${rec?.completed ? ' done' : ''}`, testid: `mission-${m.id}`, attrs: { style: `left:${x}%;top:${y}%` } }, [
+    const state = rec?.completed ? `, ${rec.stars} étoile${rec.stars > 1 ? 's' : ''} sur 3` : open ? '' : ', verrouillée';
+    const node = el('button', { class: `node${open ? '' : ' locked'}${rec?.completed ? ' done' : ''}`, testid: `mission-${m.id}`, attrs: { style: `left:${x}%;top:${y}%`, 'aria-label': `Mission ${i + 1} : ${m.title}${state}` } }, [
       el('span', { class: 'node-num', text: String(i + 1) }),
       el('span', { class: 'node-label', text: m.title }),
       el('span', { class: 'node-stars', text: rec?.completed ? '★'.repeat(rec.stars) + '☆'.repeat(3 - rec.stars) : open ? '' : '🔒' }),
     ]);
     if (open) node.addEventListener('click', () => { audio.unlock(); audio.play('clic'); a.briefing(m); });
+    // Une mission verrouillée n'est pas atteignable au clavier (elle ne ferait rien).
+    else node.disabled = true;
+    if (open && !rec?.completed) node.dataset.autofocus = '';
     map.append(node);
   });
   return el('div', { class: 'screen campaign-screen' }, [
@@ -133,7 +143,7 @@ export function briefingScreen(m: MissionDef, a: ScreenActions): HTMLElement {
       el('h3', { text: 'Objectifs' }),
       el('ul', {}, m.objectives.map((o) => el('li', { text: o.label }))),
       el('div', { class: 'hint', text: `Conseil : ${m.hint}` }),
-      el('div', { class: 'row' }, [btn('Retour', 'retour', a.campaign, 'btn'), btn('Lancer la mission', 'lancer', () => a.startMission(m), 'btn primary')]),
+      el('div', { class: 'row' }, [btn('Retour', 'retour', a.campaign, 'btn'), auto(btn('Lancer la mission', 'lancer', () => a.startMission(m), 'btn primary'))]),
     ]),
   ]);
 }
@@ -166,20 +176,21 @@ export function skirmishScreen(p: Profile, a: ScreenActions): HTMLElement {
   const renderCards = (): void => {
     cards.innerHTML = '';
     SKIRMISH_MAPS.forEach((sm, i) => {
-      const c = el('button', { class: `map-card${sm.id === mapId ? ' on' : ''}`, testid: `carte-${sm.id}`, onclick: () => { mapId = sm.id; audio.play('clic'); renderCards(); } }, [
+      const c = el('button', { class: `map-card${sm.id === mapId ? ' on' : ''}`, testid: `carte-${sm.id}`, attrs: { 'aria-pressed': String(sm.id === mapId) }, onclick: () => { mapId = sm.id; audio.play('clic'); renderCards(); cards.querySelector<HTMLElement>(`[data-testid="carte-${sm.id}"]`)?.focus(); } }, [
         el('img', { attrs: { src: mapPreview(i), alt: '' } }),
         el('b', { text: sm.name }),
         el('span', { text: sm.desc }),
       ]);
+      if (sm.id === mapId) c.dataset.autofocus = '';
       cards.append(c);
     });
   };
   renderCards();
-  const levels = el('div', { class: 'segmented' });
+  const levels = el('div', { class: 'segmented', attrs: { role: 'group', 'aria-label': 'Niveau de l’adversaire' } });
   const renderLevels = (): void => {
     levels.innerHTML = '';
     for (const [id, label] of [['facile', 'Facile'], ['normal', 'Normal'], ['difficile', 'Difficile']] as Array<[AiLevel, string]>) {
-      levels.append(el('button', { class: level === id ? 'on' : '', text: label, testid: `niveau-${id}`, onclick: () => { level = id; p.settings.difficulty = id as 'facile'; audio.play('clic'); renderLevels(); } }));
+      levels.append(el('button', { class: level === id ? 'on' : '', text: label, testid: `niveau-${id}`, attrs: { 'aria-pressed': String(level === id) }, onclick: () => { level = id; p.settings.difficulty = id as 'facile'; audio.play('clic'); renderLevels(); levels.querySelector<HTMLElement>(`[data-testid="niveau-${id}"]`)?.focus(); } }));
     }
   };
   renderLevels();
@@ -206,17 +217,26 @@ export function settingsScreen(p: Profile, a: ScreenActions): HTMLElement {
     return el('label', { class: 'setting' }, [el('span', { text: label }), input]);
   };
   const toggle = (label: string, on: boolean, set: (v: boolean) => void, testid: string): HTMLElement => {
-    const b = el('button', { class: `toggle${on ? ' on' : ''}`, testid, text: on ? 'Oui' : 'Non' });
+    const b = el('button', { class: `toggle${on ? ' on' : ''}`, testid, text: on ? 'Oui' : 'Non', attrs: { 'aria-pressed': String(on) } });
     b.addEventListener('click', () => {
       on = !on;
       set(on);
       b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
       b.textContent = on ? 'Oui' : 'Non';
       a.saveSettings();
     });
     return el('label', { class: 'setting' }, [el('span', { text: label }), b]);
   };
-  const confirmBox = el('div', { class: 'row hidden' }, [el('span', { text: 'Tout effacer ?' }), btn('Oui, effacer', 'confirmer-effacer', a.resetSave, 'btn danger')]);
+  const eraseBtn = btn('Effacer la sauvegarde', 'effacer', () => {
+    confirmBox.classList.remove('hidden');
+    cancel.focus({ preventScroll: true });
+  }, 'btn danger small');
+  const cancel = btn('Annuler', 'annuler-effacer', () => {
+    confirmBox.classList.add('hidden');
+    eraseBtn.focus({ preventScroll: true });
+  }, 'btn small');
+  const confirmBox = el('div', { class: 'row hidden', attrs: { role: 'group', 'aria-label': 'Confirmer l’effacement' } }, [el('span', { text: 'Tout effacer ?' }), cancel, btn('Oui, effacer', 'confirmer-effacer', a.resetSave, 'btn danger')]);
   return el('div', { class: 'screen settings-screen' }, [
     el('div', { class: 'screen-head' }, [btn('‹ Retour', 'retour', a.title, 'btn small'), el('h2', { text: 'Réglages' })]),
     el('div', { class: 'panel-card' }, [
@@ -225,7 +245,7 @@ export function settingsScreen(p: Profile, a: ScreenActions): HTMLElement {
       toggle('Défilement par les bords', s.edgeScroll, (v) => (s.edgeScroll = v), 'bords'),
       toggle('Effets réduits (économie d’énergie)', s.effects === 'reduits', (v) => (s.effects = v ? 'reduits' : 'complets'), 'effets'),
       el('div', { class: 'stats-line', text: `Victoires ${p.stats.victories} · Défaites ${p.stats.defeats} · Ennemis vaincus ${p.stats.kills} · Temps de jeu ${fmtTime(p.stats.playSeconds)}` }),
-      btn('Effacer la sauvegarde', 'effacer', () => confirmBox.classList.remove('hidden'), 'btn danger small'),
+      eraseBtn,
       confirmBox,
     ]),
   ]);
@@ -252,7 +272,7 @@ export function resultsScreen(g: GameState, a: ScreenActions, nextUnlocked: bool
       el('div', { class: 'portraits' }, (['lancier', 'archer', 'chevalier'] as const).map((t) => el('img', { attrs: { src: unitIcon(t, win ? 0 : 1), alt: '' } }))),
       el('div', { class: 'row' }, [
         btn('Rejouer', 'rejouer', () => a.replay(g)),
-        btn(g.setup.kind === 'mission' ? (win && nextUnlocked ? 'Mission suivante' : 'Carte de campagne') : 'Menu', 'continuer-resultats', g.setup.kind === 'mission' ? a.campaign : a.title, 'btn primary'),
+        auto(btn(g.setup.kind === 'mission' ? (win && nextUnlocked ? 'Mission suivante' : 'Carte de campagne') : 'Menu', 'continuer-resultats', g.setup.kind === 'mission' ? a.campaign : a.title, 'btn primary')),
       ]),
     ]),
   ]);
