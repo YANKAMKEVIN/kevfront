@@ -33,3 +33,21 @@ npm run dev      # développement
 npm run check    # typecheck + lint + tests (couverture) + build
 npm run e2e      # tests de bout en bout (E2E_PORT=5xxx pour changer de port)
 ```
+
+## Appli Android
+
+Assaut existe aussi en appli Android (Capacitor) : plein écran, icône et écran de démarrage tirés de l'illustration du titre (l'étendard et la colonne en marche), polices embarquées (aucune connexion nécessaire).
+
+- **Télécharger** : [kevfront.apk](https://github.com/yankamkevin/kevfront/releases/latest/download/kevfront.apk) (dernière version publiée).
+- **Bouton retour** (`src/native/retour.ts`) : en bataille, il agit comme Échap (annule le mode en cours, puis la sélection, puis ouvre ou ferme la pause : la bataille n'est jamais quittée par mégarde) ; sur un menu, il ramène à l'écran précédent ; au titre, il quitte l'appli.
+- **Arrière-plan** : la bataille se met en pause et elle est enregistrée, le son se coupe.
+- **CI** (`.github/workflows/android.yml`) : construction de l'APK, puis parcours au doigt sur un émulateur Android (`e2e/android.mjs`, ouvrier sélectionné au doigt) ; à chaque fusion sur `main`, l'APK est publié dans les Releases (`android-v<version>`).
+
+```bash
+npm run mobile:sync     # build + contrôle de dist/ + copie dans android/
+npm run mobile:icones   # icônes et écran de démarrage depuis public/art/titre.webp
+npm run mobile:apk      # APK signé (clé fournie par KEV_KEYSTORE)
+npm run mobile:test     # parcours au doigt sur un Android branché (adb)
+```
+
+Signature : `bash mobile/creer-cle.sh kevfront` crée la clé et l'enregistre dans les secrets GitHub (jamais dans le dépôt).

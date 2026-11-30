@@ -226,3 +226,7 @@ input[type=range]:focus-visible { outline-offset: 6px; }
   .cmd-card { order: 2; grid-template-columns: repeat(4, 48px); grid-auto-rows: 48px; }
   .clock { display: none; }
 }
+
+/* Appli Android et iOS : pas de flou d'arrière-plan sur la pause (coûteux sur les téléphones modestes). */
+.natif .pause { backdrop-filter: none; background: rgba(10, 8, 16, 0.82); }
+.natif .topbar { backdrop-filter: none; padding-top: calc(8px + env(safe-area-inset-top, 0px)); }

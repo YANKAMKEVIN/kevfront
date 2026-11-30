@@ -315,6 +315,13 @@ export class GameView {
     this.hud.refresh();
   }
 
+  /** Échap (et bouton retour de l'appli) : annule le mode en cours, puis la sélection, puis ouvre ou ferme la pause. */
+  escape(): void {
+    if (this.mode.kind !== 'normal') this.setMode({ kind: 'normal' });
+    else if (this.view.selected.size) this.select([]);
+    else this.togglePause();
+  }
+
   togglePause(force?: boolean): void {
     this.paused = force ?? !this.paused;
     this.hud.showPause(this.paused);
