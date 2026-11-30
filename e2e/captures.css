@@ -1,0 +1,4 @@
+/* Feuille appliquée uniquement aux captures de référence : masque ce qui vit. */
+.backdrop, .game-canvas, .minimap, .toasts, .clock, .notice { visibility: hidden !important; }
+.result-stats b { visibility: hidden !important; }
+*, *::before, *::after { caret-color: transparent !important; }
