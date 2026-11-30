@@ -16,7 +16,7 @@ async function startByKeyboard(page: Page): Promise<void> {
 }
 
 test.describe('clavier seul', () => {
-  test.beforeEach(({}, info) => {
+  test.beforeEach(({ browserName: _browser }, info) => {
     test.skip(info.project.name === 'mobile', 'Parcours au clavier physique');
   });
 
@@ -148,7 +148,7 @@ test.describe('clavier seul', () => {
 
 test.describe('téléphone couché', () => {
   test.use({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true });
-  test.beforeEach(({}, info) => {
+  test.beforeEach(({ browserName: _browser }, info) => {
     test.skip(info.project.name !== 'mobile', 'Format téléphone');
   });
 
