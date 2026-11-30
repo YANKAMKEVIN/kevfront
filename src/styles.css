@@ -34,10 +34,17 @@ h1, h2, h3 { font-family: Cinzel, Georgia, serif; margin: 0; letter-spacing: .04
 .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0D0910; }
 .btn.primary { background: linear-gradient(180deg, #F6C760, #C98625); color: #2B1706; border-color: #FFE3A0; box-shadow: 0 3px 0 #6E3E0C, 0 0 24px rgba(242,181,68,.25); }
 .btn.danger { background: linear-gradient(180deg, #A8402C, #6E2416); border-color: #E8705A; }
-.btn.small { min-height: 38px; padding: 6px 14px; font-size: 14px; }
+.btn.small { min-height: 44px; padding: 6px 14px; font-size: 14px; }
+
+/* Focus visible au clavier uniquement (anneau doré, cohérent avec le thème). */
+:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 10px; box-shadow: 0 0 0 6px rgba(242,181,68,.25); }
+.node:focus-visible { outline-offset: 6px; border-radius: 50%; }
+.node:disabled { cursor: not-allowed; }
+input[type=range]:focus-visible { outline-offset: 6px; }
 
 /* ——— Écrans de menu ——— */
-.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; overflow-y: auto; touch-action: pan-y; }
+.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: 24px; overflow-y: auto; touch-action: pan-y; }
 .title-screen { background: radial-gradient(ellipse at 50% 35%, rgba(18,14,26,.15), rgba(18,14,26,.75) 75%); gap: 28px; }
 .art-bg { position: fixed; inset: -2%; background: #120E1A center / cover no-repeat; z-index: -1; animation: kenburns 40s ease-in-out infinite alternate; }
 .art-bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 32%, rgba(18,14,26,.05), rgba(18,14,26,.55) 60%, rgba(18,14,26,.85)); }
@@ -188,7 +195,7 @@ h1, h2, h3 { font-family: Cinzel, Georgia, serif; margin: 0; letter-spacing: .04
   .topbar { padding-top: 4px; padding-bottom: 4px; gap: 6px; }
   .res img { width: 20px; height: 20px; }
   .res b { font-size: 15px; min-width: 26px; }
-  .icon-btn { width: 38px; height: 38px; }
+  .icon-btn { width: 44px; height: 44px; }
   .quickbar { top: 52px; }
   .quick { width: 44px; height: 44px; font-size: 19px; }
   .objectives { top: 52px; font-size: 13px; }
@@ -197,6 +204,16 @@ h1, h2, h3 { font-family: Cinzel, Georgia, serif; margin: 0; letter-spacing: .04
   .sel-panel.vide { display: none; }
   .logo-crest img { width: 80px; height: 80px; }
   .title-screen { gap: 14px; }
+}
+/* Téléphone couché : le titre et les trois boutons tiennent sans être coupés. */
+@media (max-height: 520px) {
+  .title-screen { gap: 10px; padding-top: 12px; padding-bottom: 12px; }
+  .logo-crest { display: none; }
+  .logo h1 { font-size: clamp(34px, 11vh, 56px); margin-top: 0; }
+  .tagline { font-size: 14px; }
+  .menu { gap: 8px; }
+  .menu .btn { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
+  .credits { position: static; margin-top: 2px; }
 }
 @media (max-width: 600px) {
   .node-num { width: 34px; height: 34px; font-size: 16px; border-width: 2px; }

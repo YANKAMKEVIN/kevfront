@@ -5,6 +5,7 @@ import { elapsed, newGame, stars, type GameSetup, type GameState } from './core/
 import { load, missionUnlocked, newProfile, recordMission, save, type Profile } from './core/save';
 import { MISSIONS, type MissionDef } from './data/missions';
 import { browserStore } from './platform/storage';
+import { focusFirst } from './ui/a11y';
 import { Backdrop } from './ui/backdrop';
 import { clear, el } from './ui/dom';
 import { GameView } from './ui/gameview';
@@ -20,6 +21,10 @@ export class App {
   loadStatus: string;
   autoplayDefault = false;
   turboDefault = 0;
+  /** Action d'Échap sur l'écran de menu affiché (retour à l'écran précédent). */
+  private back: (() => void) | null = null;
+  /** Dernière interaction au clavier (et non au pointeur) : le focus suit alors les écrans. */
+  private keyboard = false;
 
   constructor(private root: HTMLElement) {
     const r = load(this.store);
@@ -29,6 +34,8 @@ export class App {
     root.append(this.layer);
     if (r.status === 'restauree') this.notice('Votre sauvegarde était abîmée : la copie de secours a été restaurée.');
     this.showTitle();
+    window.addEventListener('pointerdown', () => (this.keyboard = false), true);
+    window.addEventListener('keydown', this.onMenuKey);
     document.addEventListener('visibilitychange', () => {
       // Onglet caché ou application en arrière-plan : on met en pause, on sauvegarde
       // et on coupe le son (le navigateur suspend déjà requestAnimationFrame).
@@ -50,8 +57,8 @@ export class App {
     newCampaign: () => this.showBriefing(MISSIONS[0] as MissionDef),
     resume: () => this.resume(),
     campaign: () => this.showCampaign(),
-    skirmish: () => this.screen(skirmishScreen(this.profile, this.actions)),
-    settings: () => this.screen(settingsScreen(this.profile, this.actions)),
+    skirmish: () => this.screen(skirmishScreen(this.profile, this.actions), () => this.showTitle()),
+    settings: () => this.screen(settingsScreen(this.profile, this.actions), () => this.showTitle()),
     title: () => this.showTitle(),
     briefing: (m) => this.showBriefing(m),
     startMission: (m) => this.start({ kind: 'mission', missionId: m.id }),
@@ -88,10 +95,21 @@ export class App {
     }
   }
 
-  private screen(node: HTMLElement): void {
+  /** Échap sur un écran de menu revient à l'écran précédent (comme le bouton Retour). */
+  private readonly onMenuKey = (e: KeyboardEvent): void => {
+    this.keyboard = true;
+    if (e.key !== 'Escape' || this.game || !this.back || e.repeat) return;
+    e.preventDefault();
+    this.back();
+  };
+
+  private screen(node: HTMLElement, back: (() => void) | null = null): void {
     this.ensureBackdrop();
     clear(this.layer);
     this.layer.append(node);
+    this.back = back;
+    // Au clavier, le focus entre dans le nouvel écran (sinon il retombait sur la page).
+    if (this.keyboard) focusFirst(node);
   }
 
   showTitle(): void {
@@ -100,11 +118,11 @@ export class App {
   }
 
   showCampaign(): void {
-    this.screen(campaignScreen(this.profile, this.actions));
+    this.screen(campaignScreen(this.profile, this.actions), () => this.showTitle());
   }
 
   showBriefing(m: MissionDef): void {
-    this.screen(briefingScreen(m, this.actions));
+    this.screen(briefingScreen(m, this.actions), () => this.showCampaign());
   }
 
   start(setup: GameSetup): void {
@@ -122,6 +140,7 @@ export class App {
     this.backdrop?.destroy();
     this.backdrop = null;
     clear(this.layer);
+    this.back = null;
     this.game?.destroy();
     this.profile.battle = g;
     this.persist();

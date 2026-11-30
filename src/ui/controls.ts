@@ -1,6 +1,7 @@
 import { audio } from '../audio/sfx';
 import { commandStop } from '../core/commands';
 import { center } from '../core/world';
+import { activatesFocused } from './a11y';
 import type { GameView } from './gameview';
 
 interface Touch {
@@ -38,12 +39,24 @@ export class Controls {
     c.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('keydown', this.onKey);
     window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.onBlur);
   }
 
   destroy(): void {
     window.removeEventListener('keydown', this.onKey);
     window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('blur', this.onBlur);
   }
+
+  /**
+   * La fenêtre perd le focus (Alt+Tab, notification…) : le navigateur n'enverra pas
+   * le keyup des touches encore enfoncées. Sans cela, une flèche restait « collée »
+   * et la caméra défilait toute seule jusqu'au bord de la carte.
+   */
+  private readonly onBlur = (): void => {
+    this.keys.clear();
+    this.mouse.inside = false;
+  };
 
   private pos(e: PointerEvent): { x: number; y: number } {
     const r = this.gv.canvas.getBoundingClientRect();
@@ -219,6 +232,10 @@ export class Controls {
   private readonly onKey = (e: KeyboardEvent): void => {
     const gv = this.gv;
     if (e.target instanceof HTMLInputElement) return;
+    if (gv.paused && gv.hud.trapPause(e)) return;
+    // Espace / Entrée sur un bouton atteint au clavier : on laisse le bouton s'activer
+    // (sinon Espace recentrait la caméra et le bouton ne réagissait jamais).
+    if (activatesFocused(e) && (e.target as HTMLElement).matches(':focus-visible')) return;
     const k = e.key.toLowerCase();
     this.keys.add(k);
     if (k === 'escape') {
