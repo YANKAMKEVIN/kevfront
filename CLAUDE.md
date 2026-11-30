@@ -11,7 +11,7 @@ Jeu de stratégie en temps réel dans le navigateur : **TypeScript strict + Vite
 3. **La simulation (`src/core/`) est pure et déterministe** : pas de DOM, pas de `Math.random`, pas d'horloge ; le hasard passe par `core/rng.ts`. Même graine + mêmes ordres = même partie (`tests/determinism.test.ts`).
 4. **Sauvegarde** (`src/core/save.ts`) : tout changement de format incrémente `SAVE_VERSION` et ajoute une migration, avec un test. Somme de contrôle, copie de secours jamais écrasée par une sauvegarde abîmée, stockage interdit ou plein toléré.
 5. **Pas d'allocation par image** dans les boucles chaudes du rendu (liste d'affichage et particules recyclées). DPR plafonné, pause et sauvegarde quand l'onglet est caché.
-6. **Accessibilité** : tout écran se pilote au clavier (focus visible, Échap = retour, la pause piège le focus) et au doigt (cibles ≥ 44 px). Couvert par `e2e/clavier.spec.ts` ; tout nouvel écran ou bouton y ajoute son cas.
+6. **Accessibilité** : tout écran se pilote au clavier (focus visible, Échap = retour, la pause piège le focus) et au doigt (cibles ≥ 44 px). Couvert par `e2e/clavier.spec.ts` et, pour les petits téléphones et la tablette, `e2e/petits-ecrans.spec.ts` (chaque bouton ≥ 44 px, dans l'écran et non recouvert) ; tout nouvel écran ou bouton y ajoute son cas.
 7. Une évolution visible met à jour les captures de référence (`npx playwright test captures --update-snapshots`) ; relire les images de `e2e/captures/` avant de les committer.
 8. Machine partagée : port au hasard (`E2E_PORT=5xxx`), jamais de réutilisation d'un serveur existant, 2 workers au plus.
 9. Commits petits, en français. Ne jamais désactiver ni sauter un test pour obtenir du vert.
@@ -33,7 +33,7 @@ Crochet de test dans la page : `window.__kev` (`src/platform/testhook.ts`) — �
 ## Tests
 
 - `tests/` (Vitest, Node) : simulation, IA (placement, éclaireur, attaque), économie, combat, brouillard, chemin, sauvegarde et migrations, campagne complète gagnée par le bot, matchs IA contre IA, rejeu déterministe, fuzz d'ordres avec invariants.
-- `e2e/` (Playwright) : écrans et partie (`jeu.spec.ts`), gestes tactiles (`tactile.spec.ts`, `construction-tactile.spec.ts`, CDP), clavier seul et téléphone couché (`clavier.spec.ts`), performance à 200 unités (`perf.spec.ts`), parcours complet de la campagne (`parcours.spec.ts`), captures de référence (`captures.spec.ts`, images dans `e2e/captures/<profil>/`, feuille de masquage `captures.css`).
+- `e2e/` (Playwright) : écrans et partie (`jeu.spec.ts`), gestes tactiles (`tactile.spec.ts`, `construction-tactile.spec.ts`, CDP), clavier seul et téléphone couché (`clavier.spec.ts`), sept tailles d'écran du 320 px à la tablette (`petits-ecrans.spec.ts`), performance à 200 unités (`perf.spec.ts`), parcours complet de la campagne (`parcours.spec.ts`), captures de référence (`captures.spec.ts`, images dans `e2e/captures/<profil>/`, feuille de masquage `captures.css`).
 
 ## Arborescence
 
