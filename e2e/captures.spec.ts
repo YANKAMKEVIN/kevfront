@@ -63,8 +63,9 @@ test.describe('captures de référence', () => {
     await expect(page.getByTestId('pause')).toBeVisible();
     await shot(page, 'pause');
     await page.getByTestId('reprendre').click();
-    // Victoire forcée : seul l'écran de résultats est comparé (valeurs masquées).
-    await kev(page, '(k) => { k.setAutoplay(false, 1); k.world().outcome = "victoire"; }');
+    // Victoire forcée à 5 min de jeu : seul l'écran de résultats est comparé (chiffres masqués ;
+    // le titre et la phrase dépendent de la durée, figée ici pour rester identiques d'une machine à l'autre).
+    await kev(page, '(k) => { k.setAutoplay(false, 1); k.world().tick = 6000; k.world().outcome = "victoire"; }');
     await page.getByTestId('resultats').waitFor();
     await shot(page, 'resultats');
   });

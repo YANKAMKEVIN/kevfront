@@ -1,6 +1,6 @@
 {
   "name": "kevfront",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Assaut — jeu original de stratégie en temps réel (web, ordinateur et mobile)",
   "type": "module",

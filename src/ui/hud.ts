@@ -56,7 +56,8 @@ export class Hud {
     this.buildPause();
     this.refresh();
     const m = mission(gv.game);
-    if (m) window.setTimeout(() => this.toast(m.hint, 'astuce'), 900);
+    // Le premier geste guidé montre déjà quoi faire : pas de bulle d'astuce par-dessus.
+    if (m && !gv.guide) window.setTimeout(() => this.toast(m.hint, 'astuce'), 900);
   }
 
   private bindMinimap(): void {

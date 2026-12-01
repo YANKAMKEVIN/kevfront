@@ -16,6 +16,7 @@ import { center } from '../core/world';
 import { Controls } from './controls';
 import { FrameMeter } from './frameMeter';
 import { handleEvents } from './gameEvents';
+import { GuideOverlay } from './guide';
 import { Hud } from './hud';
 
 export type Mode = { kind: 'normal' } | { kind: 'build'; type: BuildingType } | { kind: 'attaque' } | { kind: 'ralliement' };
@@ -24,6 +25,8 @@ export interface GameCallbacks {
   onEnd: (g: GameState) => void;
   onMenu: () => void;
   autosave: (g: GameState) => void;
+  /** Premier geste à guider (mission 1, jamais encore fait) et son achèvement. */
+  guide?: { onDone: () => void };
 }
 
 /** Une partie à l'écran : boucle, caméra, sélection et ordres du joueur. */
@@ -43,6 +46,8 @@ export class GameView {
   groups = new Map<number, number[]>();
   alerts: MinimapAlert[] = [];
   readonly meter = new FrameMeter();
+  /** Main fantôme du premier geste, tant qu'il n'est pas fait. */
+  guide: GuideOverlay | null = null;
   private raf = 0;
   private last = 0;
   private acc = 0;
@@ -68,10 +73,12 @@ export class GameView {
     this.cam.zoom = coarse ? 1.15 : 1.25;
     const hall = w.buildings.find((b) => b.team === 0 && b.type === 'citadelle') ?? w.buildings.find((b) => b.team === 0);
     const start = hall ? center(hall) : w.units.find((u) => u.team === 0) ?? { x: w.map.w / 2, y: w.map.h / 2 };
+    if (cb.guide && !isAutoplay(game)) this.guide = new GuideOverlay(this, cb.guide.onDone);
     this.hud = new Hud(this);
     this.controls = new Controls(this);
     this.resize();
     this.cam.centerOn(start.x, start.y + 1);
+    this.guide?.frame();
     window.addEventListener('resize', this.resize);
     music.start('calme');
     this.raf = requestAnimationFrame(this.frame);
@@ -129,6 +136,7 @@ export class GameView {
       drawMinimap(this.hud.minimap, w, this.renderer.terrain, this.cam, this.alerts, this.renderer.time);
     }
     this.hud.update(dt);
+    if (this.guide?.active) this.guide.update();
     this.meter.add(performance.now() - t0, gap);
     if (w.outcome !== 'en-cours' && !this.ended) {
       this.ended = true;

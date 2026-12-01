@@ -6,7 +6,7 @@ import { hashString } from './rng';
 import type { Building, Mine, PlayerState, Unit } from './types';
 
 /** Version courante du format de sauvegarde. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SAVE_KEY = 'kevfront.save';
 export const BACKUP_KEY = 'kevfront.save.bak';
 
@@ -32,6 +32,8 @@ export interface Profile {
   /** Partie en cours (reprise après fermeture), ou null. */
   battle: GameState | null;
   seenTutorial: boolean;
+  /** Premier geste guidé fait (main fantôme de la mission 1) : elle ne revient plus. */
+  guideDone: boolean;
 }
 
 export interface SaveEnvelope {
@@ -60,6 +62,7 @@ export function newProfile(): Profile {
     stats: { victories: 0, defeats: 0, kills: 0, playSeconds: 0, gathered: 0 },
     battle: null,
     seenTutorial: false,
+    guideDone: false,
   };
 }
 
@@ -73,6 +76,13 @@ export const MIGRATIONS: Record<number, Migration> = {
     const settings = (rest.settings ?? {}) as Record<string, unknown>;
     const v = typeof volume === 'number' ? volume : 0.8;
     return { ...rest, settings: { ...settings, sfx: v, music: v * 0.6 }, stats: rest.stats ?? {} };
+  },
+  2: (d) => {
+    // v2 → v3 : drapeau du premier geste guidé. Un joueur qui a déjà fini une partie ne revoit pas la main.
+    const stats = (d.stats ?? {}) as Record<string, unknown>;
+    const missions = (d.missions ?? {}) as Record<string, { completed?: unknown } | null>;
+    const played = Object.values(missions).some((m) => m?.completed === true) || Number(stats.victories) > 0 || Number(stats.defeats) > 0;
+    return { ...d, guideDone: played };
   },
 };
 
@@ -163,6 +173,7 @@ export function sanitize(raw: unknown): Profile {
   };
   base.battle = isGameState(r.battle) ? r.battle : null;
   base.seenTutorial = r.seenTutorial === true;
+  base.guideDone = r.guideDone === true;
   return base;
 }
 
