@@ -57,7 +57,24 @@ describe('sauvegarde versionnée', () => {
     expect(r.data.settings.music).toBeCloseTo(0.3);
     expect(r.data.settings.speed).toBe(2);
     expect(r.data.missions.m1?.stars).toBe(2);
-    expect(SAVE_VERSION).toBe(2);
+    expect(SAVE_VERSION).toBe(3);
+  });
+  it('migration v2 → v3 : la main du premier geste ne revient pas chez un joueur qui a déjà joué', () => {
+    const wrap = (data: Record<string, unknown>) => JSON.stringify({ game: 'kevfront', version: 2, savedAt: '', checksum: checksumOf(data), data });
+    const nouveau = deserialize(wrap({ missions: {}, stats: { victories: 0, defeats: 0 }, seenTutorial: true }));
+    expect(nouveau.migratedFrom).toBe(2);
+    expect(nouveau.data.guideDone).toBe(false);
+    expect(deserialize(wrap({ missions: { m1: { completed: true, stars: 1, bestTime: 900 } } })).data.guideDone).toBe(true);
+    expect(deserialize(wrap({ missions: {}, stats: { defeats: 2 } })).data.guideDone).toBe(true);
+    expect(deserialize(wrap({ stats: { victories: 1 } })).data.guideDone).toBe(true);
+    expect(deserialize(wrap({})).data.guideDone).toBe(false);
+  });
+  it('le drapeau du premier geste survit à un aller-retour et vaut faux par défaut', () => {
+    const p = newProfile();
+    expect(p.guideDone).toBe(false);
+    p.guideDone = true;
+    expect(deserialize(serialize(p)).data.guideDone).toBe(true);
+    expect(sanitize({ guideDone: 'oui' }).guideDone).toBe(false);
   });
   it('refuse une version future ou un autre jeu', () => {
     const p = newProfile();
