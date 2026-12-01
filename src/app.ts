@@ -172,9 +172,22 @@ export class App {
         this.profile.battle = st;
         this.persist();
       },
+      guide: this.wantsGuide(g)
+        ? {
+            onDone: () => {
+              this.profile.guideDone = true;
+              this.persist();
+            },
+          }
+        : undefined,
     });
     this.game.turbo = this.turboDefault;
     this.profile.seenTutorial = true;
+  }
+
+  /** Main fantôme du premier geste : mission 1, tant que le joueur ne l'a jamais fait. */
+  private wantsGuide(g: GameState): boolean {
+    return !this.profile.guideDone && g.setup.kind === 'mission' && g.setup.missionId === MISSIONS[0]?.id;
   }
 
   private leaveGame(): void {
