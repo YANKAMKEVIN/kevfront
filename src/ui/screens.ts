@@ -172,7 +172,7 @@ export function campaignScreen(p: Profile, a: ScreenActions): HTMLElement {
 export function briefingScreen(m: MissionDef, a: ScreenActions): HTMLElement {
   // Le bouton « Lancer la mission » reste collé au bas de l'écran : jamais besoin de faire défiler le récit.
   return el('div', { class: 'screen briefing-screen' }, [
-    el('div', { class: 'screen-head' }, [btn('‹ Retour', 'retour', a.campaign, 'btn small'), el('h2', { text: 'Ordre de mission' })]),
+    el('div', { class: 'screen-head' }, [btn('‹ Retour', 'retour', a.campaign, 'btn small')]),
     el('div', { class: 'scroll-card' }, [
       isArtId(m.id) ? el('div', { class: 'brief-art', testid: 'illustration', attrs: { style: `background-image:url(${artUrl(m.id)})` } }) : null,
       el('div', { class: 'subtitle', text: m.subtitle }),
