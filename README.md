@@ -8,6 +8,14 @@ La Ligue de l'Ambre affronte le Givre : récoltez l'ambre et le bois, bâtissez 
 
 **Jouer : https://yankamkevin.github.io/kevfront/**
 
+## Prise en main (version 1.3)
+
+- **Accueil à un seul gros bouton** sous le pouce (« Mission N », ou « Reprendre » quand une bataille attend) ; campagne, escarmouche et réglages passent en boutons discrets.
+- **Deux touchers avant de jouer** : le gros bouton, puis « Lancer la mission », toujours visible au bas de l'ordre de mission.
+- **Premier geste guidé** dans la mission 1 : la carte s'assombrit, une main fantôme désigne un ouvrier puis l'ambre ; elle disparaît dès la première récolte et ne revient plus (drapeau `guideDone` de la sauvegarde v3).
+- **Fin de bataille** : un titre de victoire qui varie, une phrase qui nomme la performance et la mission suivante, en file toutes les 300 ms ; la défaite dit pourquoi et se relance en un toucher (« Réessayer »).
+- **Couleurs** : textes à 4,5:1 au moins, information jamais portée par la seule couleur (croix sur un emplacement refusé, « ! » sur la population pleine), palette vérifiée en simulation de daltonisme (`tests/palette.test.ts`) ; parcours « grille » mesuré sur téléphone (`e2e/grille.spec.ts`).
+
 ## Contrôles
 
 - **Souris** : clic gauche pour sélectionner (glisser pour un cadre), clic droit pour déplacer, attaquer, récolter ou aider à bâtir.
