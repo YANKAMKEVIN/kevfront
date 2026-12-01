@@ -103,7 +103,9 @@ for (const t of TAILLES) {
       await kev(page, '(k) => { k.profile().missions.m1 = { completed: true, stars: 3, bestTime: 300 }; }');
       await page.getByTestId('reglages').tap();
       await page.getByTestId('retour').tap();
-      await page.getByTestId('nouvelle-partie').tap();
+      // L'accueil propose « Mission 2 » en gros bouton ; la carte passe par le bouton discret « Campagne ».
+      await expect(page.getByTestId('nouvelle-partie')).toContainText('Mission 2');
+      await page.getByTestId('campagne').tap();
       await expect(page.getByTestId('mission-m6')).toBeAttached();
       const boites = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('.node')].map((n) =>
