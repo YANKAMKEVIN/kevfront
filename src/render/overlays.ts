@@ -119,6 +119,16 @@ export function drawGhost(g: CanvasRenderingContext2D, cam: Camera, view: ViewSt
   const q = cam.toScreen(gh.tx, gh.ty - ROOF_EXTRA);
   g.drawImage(buildingSprite(gh.type, 0, 'fini'), q.x, q.y, s * sc, (s + ROOF_EXTRA) * sc);
   g.globalAlpha = 1;
+  if (!gh.ok) {
+    // Emplacement refusé : une croix en plus du rouge (lisible aussi pour les daltoniens).
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(p.x, p.y);
+    g.lineTo(p.x + s * sc, p.y + s * sc);
+    g.moveTo(p.x + s * sc, p.y);
+    g.lineTo(p.x, p.y + s * sc);
+    g.stroke();
+  }
 }
 
 /** Cadre de sélection (écran). */

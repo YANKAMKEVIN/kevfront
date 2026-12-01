@@ -1,6 +1,7 @@
 import { audio } from '../audio/sfx';
 import type { AiLevel } from '../core/ai';
 import { elapsed, stars, type GameState } from '../core/game';
+import { nextReward, performanceLine, resultTitle } from '../core/praise';
 import { generateMap } from '../core/mapgen';
 import { missionUnlocked, type Profile } from '../core/save';
 import { Tile } from '../core/types';
@@ -35,10 +36,36 @@ function btn(text: string, testid: string, onclick: () => void, cls = 'btn'): HT
   return el('button', { class: cls, text, testid, onclick: () => { audio.unlock(); audio.play('clic'); onclick(); } });
 }
 
+/** Mission à jouer : la première ouverte et pas encore gagnée (null quand la campagne est finie). */
+export function nextMission(p: Profile): { index: number; mission: MissionDef } | null {
+  const index = MISSIONS.findIndex((m, i) => missionUnlocked(p, i) && !p.missions[m.id]?.completed);
+  const mission = MISSIONS[index];
+  return mission ? { index, mission } : null;
+}
+
+let titleShown = false;
+
+/**
+ * Accueil à un seul gros bouton, sous le pouce : « Mission N » (ou « Reprendre la partie »).
+ * Le reste (carte de campagne, escarmouche, réglages) passe en boutons discrets.
+ */
 export function titleScreen(p: Profile, a: ScreenActions): HTMLElement {
   const progress = MISSIONS.filter((m) => p.missions[m.id]?.completed).length;
-  preloadArt(['carte', 'm1']);
-  return el('div', { class: 'screen title-screen' }, [
+  const next = nextMission(p);
+  const art = next?.mission.id ?? 'm1';
+  preloadArt(isArtId(art) ? ['carte', art] : ['carte']);
+  const play = (): void => (next ? a.briefing(next.mission) : a.campaign());
+  const hero = (label: string, sub: string, testid: string, run: () => void): HTMLButtonElement => {
+    const b = btn('', testid, run, 'btn primary hero');
+    b.append(el('span', { class: 'hero-label', text: label }), el('span', { class: 'hero-sub', text: sub }));
+    return b;
+  };
+  const playLabel = next ? `Mission ${next.index + 1}` : 'Campagne achevée';
+  const playSub = next ? next.mission.title : 'Rejouer une mission';
+  // Le gros bouton rebondit à l'ouverture du jeu, pas à chaque retour à l'accueil.
+  const entrance = !titleShown;
+  titleShown = true;
+  return el('div', { class: `screen title-screen${entrance ? ' entree' : ''}` }, [
     el('div', { class: 'art-bg', attrs: { style: `background-image:url(${artUrl('titre')})` } }),
     el('div', { class: 'logo' }, [
       el('div', { class: 'logo-crest', html: '<img alt="" src="' + buildingIcon('citadelle') + '">' }),
@@ -46,12 +73,15 @@ export function titleScreen(p: Profile, a: ScreenActions): HTMLElement {
       el('div', { class: 'tagline', text: 'Les Marches d’Ambre' }),
     ]),
     el('div', { class: 'menu' }, [
-      p.battle ? btn('Reprendre la partie', 'reprendre-partie', a.resume, 'btn primary') : null,
-      btn(progress > 0 ? `Campagne (${progress}/${MISSIONS.length})` : 'Nouvelle campagne', 'nouvelle-partie', progress > 0 ? a.campaign : a.newCampaign, p.battle ? 'btn' : 'btn primary'),
-      btn('Escarmouche', 'escarmouche', a.skirmish),
-      btn('Réglages', 'reglages', a.settings),
+      p.battle ? hero('Reprendre', 'la partie en cours', 'reprendre-partie', a.resume) : hero(playLabel, playSub, 'nouvelle-partie', play),
+      el('div', { class: 'menu-more' }, [
+        p.battle ? btn(playLabel === 'Campagne achevée' ? 'Campagne' : playLabel, 'nouvelle-partie', play, 'btn discret') : null,
+        progress > 0 ? btn(`Campagne ${progress}/${MISSIONS.length}`, 'campagne', a.campaign, 'btn discret') : null,
+        btn('Escarmouche', 'escarmouche', a.skirmish, 'btn discret'),
+        btn('Réglages', 'reglages', a.settings, 'btn discret'),
+      ]),
     ]),
-    el('div', { class: 'credits', text: 'Un jeu original de stratégie en temps réel · Ordinateur et mobile' }),
+    el('div', { class: 'credits', text: 'Stratégie en temps réel · Ordinateur et mobile' }),
   ]);
 }
 
@@ -140,7 +170,9 @@ export function campaignScreen(p: Profile, a: ScreenActions): HTMLElement {
 }
 
 export function briefingScreen(m: MissionDef, a: ScreenActions): HTMLElement {
+  // Le bouton « Lancer la mission » reste collé au bas de l'écran : jamais besoin de faire défiler le récit.
   return el('div', { class: 'screen briefing-screen' }, [
+    el('div', { class: 'screen-head' }, [btn('‹ Retour', 'retour', a.campaign, 'btn small'), el('h2', { text: 'Ordre de mission' })]),
     el('div', { class: 'scroll-card' }, [
       isArtId(m.id) ? el('div', { class: 'brief-art', testid: 'illustration', attrs: { style: `background-image:url(${artUrl(m.id)})` } }) : null,
       el('div', { class: 'subtitle', text: m.subtitle }),
@@ -149,7 +181,7 @@ export function briefingScreen(m: MissionDef, a: ScreenActions): HTMLElement {
       el('h3', { text: 'Objectifs' }),
       el('ul', {}, m.objectives.map((o) => el('li', { text: o.label }))),
       el('div', { class: 'hint', text: `Conseil : ${m.hint}` }),
-      el('div', { class: 'row' }, [btn('Retour', 'retour', a.campaign, 'btn'), auto(btn('Lancer la mission', 'lancer', () => a.startMission(m), 'btn primary'))]),
+      el('div', { class: 'row launch' }, [auto(btn('Lancer la mission', 'lancer', () => a.startMission(m), 'btn primary'))]),
     ]),
   ]);
 }
@@ -257,6 +289,17 @@ export function settingsScreen(p: Profile, a: ScreenActions): HTMLElement {
   ]);
 }
 
+/** Élément d'une file d'arrivée : il apparaît `i` × 300 ms après l'ouverture de l'écran. */
+function queued<T extends HTMLElement>(e: T, i: number): T {
+  e.style.setProperty('--i', String(i));
+  return e;
+}
+
+/**
+ * Fin de bataille. Victoire : un titre qui varie, les étoiles, une phrase qui nomme la
+ * performance, le récit, les chiffres, puis ce qui attend le joueur, en file toutes les
+ * 300 ms. Défaite : courte, elle dit pourquoi et se relance en un toucher.
+ */
 export function resultsScreen(g: GameState, a: ScreenActions, nextUnlocked: boolean): HTMLElement {
   const w = g.world;
   const win = w.outcome === 'victoire';
@@ -266,24 +309,34 @@ export function resultsScreen(g: GameState, a: ScreenActions, nextUnlocked: bool
   // « Mission suivante » ouvre bien le briefing de la mission suivante (et non la carte).
   const next = win && nextUnlocked && m ? MISSIONS[MISSIONS.indexOf(m) + 1] : undefined;
   const cont = g.setup.kind !== 'mission' ? a.title : next ? () => a.briefing(next) : a.campaign;
+  const contLabel = g.setup.kind === 'mission' ? (next ? 'Mission suivante' : 'Carte de campagne') : 'Menu';
+  let i = 0;
+  const items: Array<HTMLElement | null> = win
+    ? [
+        el('h2', { class: 'result-title', testid: 'titre-resultat', text: resultTitle(g) }),
+        g.setup.kind === 'mission' ? el('div', { class: 'big-stars', text: '★'.repeat(st) + '☆'.repeat(3 - st), attrs: { role: 'img', 'aria-label': `${st} étoile${st > 1 ? 's' : ''} sur 3` } }) : null,
+        el('p', { class: 'feat', testid: 'exploit', text: performanceLine(g) }),
+        el('p', { text: m?.victory ?? 'La Cour du Givre est repoussée.' }),
+        el('div', { class: 'result-stats' }, [
+          stat('Durée', fmtTime(elapsed(g))),
+          stat('Ressources récoltées', String(p.gathered)),
+          stat('Unités formées', String(p.trained)),
+          stat('Ennemis vaincus', String(p.kills)),
+          stat('Pertes', String(p.losses)),
+        ]),
+        el('div', { class: 'portraits' }, (['lancier', 'archer', 'chevalier'] as const).map((t) => el('img', { attrs: { src: unitIcon(t, 0), alt: '' } }))),
+        el('p', { class: 'reward', testid: 'suite', text: nextReward(g) }),
+      ]
+    : [
+        el('h2', { class: 'result-title', testid: 'titre-resultat', text: resultTitle(g) }),
+        el('p', { class: 'feat', testid: 'exploit', text: `✗ ${performanceLine(g)}` }),
+        el('p', { class: 'reward', testid: 'suite', text: nextReward(g) }),
+      ];
+  for (const e of items) if (e) queued(e, i++);
+  const retry = btn(win ? 'Rejouer' : 'Réessayer', 'rejouer', () => a.replay(g), win ? 'btn' : 'btn primary');
+  const onward = btn(contLabel, 'continuer-resultats', cont, win ? 'btn primary' : 'btn');
   return el('div', { class: `screen results-screen ${win ? 'win' : 'lose'}`, testid: 'resultats' }, [
-    el('div', { class: 'scroll-card' }, [
-      el('h2', { class: 'result-title', text: win ? 'Victoire !' : 'Défaite…' }),
-      win ? el('div', { class: 'big-stars', text: '★'.repeat(st) + '☆'.repeat(3 - st) }) : null,
-      el('p', { text: win ? (m?.victory ?? 'La Cour du Givre est repoussée.') : 'Le Givre l’emporte cette fois. Reprenez des forces et retentez votre chance.' }),
-      el('div', { class: 'result-stats' }, [
-        stat('Durée', fmtTime(elapsed(g))),
-        stat('Ressources récoltées', String(p.gathered)),
-        stat('Unités formées', String(p.trained)),
-        stat('Ennemis vaincus', String(p.kills)),
-        stat('Pertes', String(p.losses)),
-      ]),
-      el('div', { class: 'portraits' }, (['lancier', 'archer', 'chevalier'] as const).map((t) => el('img', { attrs: { src: unitIcon(t, win ? 0 : 1), alt: '' } }))),
-      el('div', { class: 'row' }, [
-        btn('Rejouer', 'rejouer', () => a.replay(g)),
-        auto(btn(g.setup.kind === 'mission' ? (next ? 'Mission suivante' : 'Carte de campagne') : 'Menu', 'continuer-resultats', cont, 'btn primary')),
-      ]),
-    ]),
+    el('div', { class: 'scroll-card file' }, [...items, el('div', { class: 'row' }, win ? [retry, auto(onward)] : [onward, auto(retry)])]),
   ]);
 }
 
