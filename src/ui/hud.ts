@@ -30,9 +30,12 @@ export class Hud {
     this.minimap.width = 176;
     this.minimap.height = 176;
     const top = el('div', { class: 'topbar' }, [
-      el('div', { class: 'res' }, [el('img', { attrs: { src: resIcon('ambre'), alt: 'Ambre' } }), this.ambre]),
-      el('div', { class: 'res' }, [el('img', { attrs: { src: resIcon('bois'), alt: 'Bois' } }), this.bois]),
-      el('div', { class: 'res' }, [el('img', { attrs: { src: resIcon('pop'), alt: 'Population' } }), this.pop]),
+      // État des magasins : une bande de vélin, une colonne par ressource.
+      el('div', { class: 'intendance', testid: 'intendance' }, [
+        el('div', { class: 'res' }, [el('img', { attrs: { src: resIcon('ambre'), alt: 'Ambre' } }), this.ambre]),
+        el('div', { class: 'res' }, [el('img', { attrs: { src: resIcon('bois'), alt: 'Bois' } }), this.bois]),
+        el('div', { class: 'res' }, [el('img', { attrs: { src: resIcon('pop'), alt: 'Population' } }), this.pop]),
+      ]),
       el('div', { class: 'spacer' }),
       this.clock,
       el('button', { class: 'icon-btn', text: '⚑', title: 'Objectifs', testid: 'btn-objectifs', onclick: () => this.objectives.classList.toggle('hidden') }),
@@ -101,10 +104,10 @@ export class Hud {
       label();
     });
     this.pause.append(
-      el('div', { class: 'pause-box' }, [
-        el('h2', { text: 'Pause', attrs: { id: 'pause-titre' } }),
+      el('div', { class: 'pause-box feuille fine' }, [
+        el('h2', { text: 'Halte', attrs: { id: 'pause-titre' } }),
         el('p', { class: 'muted', text: gv.missionTitle() }),
-        el('button', { class: 'btn primary', text: 'Reprendre', testid: 'reprendre', onclick: () => gv.togglePause(false) }),
+        el('button', { class: 'btn primary', text: 'Reprendre la marche', testid: 'reprendre', onclick: () => gv.togglePause(false) }),
         speedBtn,
         el('button', { class: 'btn', text: 'Sauvegarder et quitter', testid: 'quitter', onclick: () => gv.quitToMenu() }),
         el('div', { class: 'help', html: '<b>Souris</b> : clic gauche sélectionner · glisser encadrer · clic droit ordonner · molette zoom<br><b>Clavier</b> : A attaquer · S stop · H tenir · I ouvrier inactif · Ctrl+1-9 groupes · Espace centrer<br><b>Tactile</b> : toucher sélectionner puis ordonner · glisser déplacer la vue · appui long ou ⬚ encadrer · pincer zoomer' }),
