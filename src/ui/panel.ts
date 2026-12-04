@@ -4,7 +4,7 @@ import type { BuildingType, Entity, Stock, TechId, Unit, UnitType } from '../cor
 import { canAfford, popCap, popUsed, requirementMet, unitStats } from '../core/world';
 import { BUILD_MENU, BUILDINGS } from '../data/buildings';
 import { TECHS, UNITS } from '../data/units';
-import { clear, el } from './dom';
+import { clear, el, setText, setWidth } from './dom';
 import type { GameView } from './gameview';
 import { buildingIcon, cmdIcon, mineIcon, resIcon, techIcon, unitIcon } from './icons';
 
@@ -87,7 +87,7 @@ export class SelectionPanel {
         const hp = el('i');
         cell.append(hp);
         this.dyn.push(() => {
-          hp.style.width = `${(e.hp / UNITS[e.type].hp) * 100}%`;
+          setWidth(hp, (e.hp / UNITS[e.type].hp) * 100);
         });
         grid.append(cell);
       }
@@ -97,7 +97,7 @@ export class SelectionPanel {
     const e = ents[0] as Entity;
     if (e.cat === 'mine') {
       const amt = el('div', { class: 'sel-sub' });
-      this.dyn.push(() => (amt.textContent = `${e.amount} ambres restants`));
+      this.dyn.push(() => setText(amt, `${e.amount} ambres restants`));
       this.panel.append(el('div', { class: 'sel-head' }, [el('img', { class: 'portrait', attrs: { src: mineIcon(), alt: '' } }), el('div', {}, [el('div', { class: 'sel-title', text: 'Gisement d’ambre' }), amt])]));
       return;
     }
@@ -109,11 +109,11 @@ export class SelectionPanel {
     const hpText = el('div', { class: 'sel-sub' });
     const status = el('div', { class: 'sel-status' });
     this.dyn.push(() => {
-      (hpBar.firstChild as HTMLElement).style.width = `${(e.hp / maxHp) * 100}%`;
-      hpText.textContent = `${Math.ceil(e.hp)} / ${maxHp} PV`;
-      if (e.cat === 'unit') status.textContent = ORDER_TEXT[e.order.kind] + (e.carry ? ` · ${e.carry.amount} ${e.carry.res}` : '');
-      else if (e.built < 1) status.textContent = `Chantier : ${Math.floor(e.built * 100)} %`;
-      else status.textContent = BUILDINGS[e.type].desc;
+      setWidth(hpBar.firstChild as HTMLElement, (e.hp / maxHp) * 100);
+      setText(hpText, `${Math.ceil(e.hp)} / ${maxHp} PV`);
+      if (e.cat === 'unit') setText(status, ORDER_TEXT[e.order.kind] + (e.carry ? ` · ${e.carry.amount} ${e.carry.res}` : ''));
+      else if (e.built < 1) setText(status, `Chantier : ${Math.floor(e.built * 100)} %`);
+      else setText(status, BUILDINGS[e.type].desc);
     });
     const head = el('div', { class: 'sel-head' }, [
       el('img', { class: 'portrait', attrs: { src: icon, alt: '' } }),
@@ -129,7 +129,7 @@ export class SelectionPanel {
         const img = item.kind === 'unit' ? unitIcon(item.id as UnitType) : techIcon(item.id as TechId);
         const prog = el('i');
         const btn = el('button', { class: 'queue-item', title: 'Annuler', onclick: () => { commandCancel(this.gv.game.world, 0, e.id, i); audio.play('clic'); } }, [el('img', { attrs: { src: img, alt: '' } }), prog]);
-        if (i === 0) this.dyn.push(() => (prog.style.width = `${item.progress * 100}%`));
+        if (i === 0) this.dyn.push(() => setWidth(prog, item.progress * 100));
         q.append(btn);
       });
       this.panel.append(q);

@@ -2,7 +2,7 @@ import { audio } from '../audio/sfx';
 import { popCap, popUsed } from '../core/world';
 import { mission } from '../core/game';
 import { focusFirst, trapTab } from './a11y';
-import { clear, el, fmtTime } from './dom';
+import { clear, el, fmtTime, setText } from './dom';
 import type { GameView } from './gameview';
 import { resIcon } from './icons';
 import { SelectionPanel } from './panel';
@@ -95,7 +95,7 @@ export class Hud {
     const gv = this.gv;
     const speedBtn = el('button', { class: 'btn', testid: 'vitesse' });
     const label = (): void => {
-      speedBtn.textContent = `Vitesse : ×${gv.speed}`;
+      setText(speedBtn, `Vitesse : ×${gv.speed}`);
     };
     label();
     speedBtn.addEventListener('click', () => {
@@ -162,14 +162,14 @@ export class Hud {
     this.timer = 0.12;
     const w = this.gv.game.world;
     const p = w.players[0];
-    this.ambre.textContent = String(Math.floor(p.stock.ambre));
-    this.bois.textContent = String(Math.floor(p.stock.bois));
+    setText(this.ambre, String(Math.floor(p.stock.ambre)));
+    setText(this.bois, String(Math.floor(p.stock.bois)));
     const used = popUsed(w, 0);
     const cap = popCap(w, 0);
-    this.pop.textContent = `${used}/${cap}`;
+    setText(this.pop, `${used}/${cap}`);
     this.pop.classList.toggle('full', used >= cap);
     const survive = this.gv.game.objectives.find((o) => o.kind === 'survivre');
-    this.clock.textContent = survive && survive.kind === 'survivre' ? `⏳ ${fmtTime(survive.seconds - this.gv.elapsed())}` : fmtTime(this.gv.elapsed());
+    setText(this.clock, survive && survive.kind === 'survivre' ? `⏳ ${fmtTime(survive.seconds - this.gv.elapsed())}` : fmtTime(this.gv.elapsed()));
     const objs = this.gv.objectivesText();
     const sig = objs.map((o) => (o.done ? 1 : 0)).join('');
     if (sig !== this.objSig) {

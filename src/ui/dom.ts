@@ -25,3 +25,17 @@ export function fmtTime(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+
+/**
+ * Texte d'un élément du HUD, écrit seulement s'il change : réécrire le même texte remplace
+ * quand même le nœud et fait repeindre la zone (au-dessus du canvas de jeu, à chaque mise à jour).
+ */
+export function setText(node: Node, text: string): void {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+/** Largeur d'une jauge en pourcentage, écrite seulement si elle change (même raison). */
+export function setWidth(node: HTMLElement, pct: number): void {
+  const w = `${Math.round(pct * 10) / 10}%`;
+  if (node.style.width !== w) node.style.width = w;
+}
