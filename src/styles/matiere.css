@@ -57,8 +57,9 @@
 .signe { display: grid; flex: none; }
 .signe svg { display: block; fill: none; stroke: var(--cire); stroke-width: 1.7; }
 
-/* Pion d'état-major : petit bloc de bois peint, posé sur la carte (tranche visible dessous). */
-.pion, .icon-btn, .quick, .cmd, .toggle, .queue-item, .sel-cell { border: 1.5px solid var(--encre); border-radius: 3px; background: linear-gradient(180deg, var(--velin-clair), var(--velin-ombre)); color: var(--encre); box-shadow: 0 3px 0 #8B7148, 0 5px 8px rgba(0, 0, 0, .4); transition: transform .08s; }
+/* Pion d'état-major : petit bloc de bois peint, posé sur la carte (tranche visible dessous).
+   L'enfoncement est immédiat, sans transition : un pion en cours de glissement se mesurait à 43,99 px. */
+.pion, .icon-btn, .quick, .cmd, .toggle, .queue-item, .sel-cell { border: 1.5px solid var(--encre); border-radius: 3px; background: linear-gradient(180deg, var(--velin-clair), var(--velin-ombre)); color: var(--encre); box-shadow: 0 3px 0 #8B7148, 0 5px 8px rgba(0, 0, 0, .4); }
 .icon-btn:active, .quick:active, .cmd:active, .toggle:active { transform: translateY(2px); }
 
 .row { display: flex; gap: 12px; justify-content: flex-end; align-items: center; margin-top: 20px; flex-wrap: wrap; }
