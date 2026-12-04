@@ -1,0 +1,44 @@
+/* Jetons de l'habillage « carte de campagne et sceaux de cire » : laiton, cire, vélin, fer. */
+@font-face { font-family: 'Marcellus SC'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/marcellus-sc-latin-400.woff2') format('woff2'); }
+
+:root {
+  --laiton: #C98A2B;
+  --laiton-clair: #E8B45C;
+  --laiton-ombre: #7A4E12;
+  --cire: #6B1F26;
+  --cire-claire: #8E2F38;
+  --cire-ombre: #3F1016;
+  --velin: #E9DCC0;
+  --velin-clair: #F4EBD6;
+  --velin-ombre: #D8C7A2;
+  --fer: #3D4044;
+  --fer-nuit: #1F2224;
+  --encre: #2B2622;
+  --encre-2: #54483A;
+  --roussi: #5B3418;
+  --ok: #1F5C4A;
+  --bad: #96241A;
+  --titre: 'Marcellus SC', 'Iowan Old Style', Georgia, serif;
+  --texte: Nunito, system-ui, sans-serif;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--fer-nuit); color: var(--encre); font: 600 15px var(--texte); overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+#app, .layer { position: fixed; inset: 0; }
+.hidden { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+h1, h2, h3 { font-family: var(--titre); font-weight: 400; font-synthesis: none; margin: 0; letter-spacing: .04em; }
+.muted { color: var(--encre-2); }
+
+/* Le décor animé des menus : la table de campagne, vue sous un voile de fer (pas de filtre). */
+.backdrop { position: fixed; inset: 0; width: 100%; height: 100%; opacity: .8; }
+
+/* Focus visible au clavier uniquement : double anneau cire et laiton, lisible sur le vélin comme sur le fer. */
+:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--cire); outline-offset: 2px; box-shadow: 0 0 0 8px var(--laiton-clair); }
+.node:focus-visible { outline-offset: 6px; }
+.node:disabled { cursor: not-allowed; }
+input[type=range]:focus-visible { outline-offset: 6px; }

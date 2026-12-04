@@ -141,8 +141,9 @@ export function cmdIcon(kind: 'stop' | 'tenir' | 'attaque' | 'construire' | 'ret
     g.lineCap = 'round';
     g.lineJoin = 'round';
     g.lineWidth = 7;
-    g.strokeStyle = '#F4E8CF';
-    g.fillStyle = '#F4E8CF';
+    // Tracés à l'encre : les ordres se lisent sur des pions de vélin.
+    g.strokeStyle = '#2B2622';
+    g.fillStyle = '#2B2622';
     const r = s * 0.3;
     switch (kind) {
       case 'stop':
@@ -186,7 +187,7 @@ export function cmdIcon(kind: 'stop' | 'tenir' | 'attaque' | 'construire' | 'ret
         break;
       case 'annuler':
       case 'demolir':
-        g.strokeStyle = '#E8705A';
+        g.strokeStyle = '#96241A';
         g.beginPath();
         g.moveTo(-r * 0.7, -r * 0.7);
         g.lineTo(r * 0.7, r * 0.7);

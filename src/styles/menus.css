@@ -1,0 +1,100 @@
+/* ——— Menus : feuilles de l'état-major posées sur la table (campagne, ordre de mission, escarmouche, réglages, fin de bataille). ——— */
+.screen-head { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 16px; padding: 12px calc(16px + var(--safe-r)) 14px calc(16px + var(--safe-l)); background: linear-gradient(180deg, rgba(31, 34, 36, .94), rgba(31, 34, 36, .7) 70%, rgba(31, 34, 36, 0)); z-index: 2; }
+.screen-head h2 { font-size: clamp(18px, 3vw, 26px); color: var(--velin); text-shadow: 0 2px 6px #000; }
+.briefing-screen, .results-screen, .skirmish-screen, .settings-screen, .campaign-screen { background: rgba(31, 34, 36, .66); }
+
+/* Carte de campagne : les missions sont des pions de laiton ; une mission gagnée devient un sceau. */
+.campaign-screen { padding-top: 70px; }
+.campaign-scroll { position: relative; max-width: 100%; }
+.campaign-map { position: relative; width: min(1100px, 96vw, calc((100vh - 100px) * 1.58)); aspect-ratio: 1200 / 760; background-size: cover; clip-path: var(--bord-roussi, none); }
+.campaign-map::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 2px rgba(48, 24, 8, .6), inset 0 0 26px 8px rgba(72, 38, 12, .6); background: radial-gradient(150px 110px at 0 0, rgba(52, 26, 8, .7), transparent 70%), radial-gradient(130px 150px at 100% 100%, rgba(52, 26, 8, .7), transparent 72%); }
+.node { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: none; padding: 0; }
+.node-num { width: 54px; height: 54px; border-radius: 4px; display: grid; place-content: center; font: 400 25px var(--titre); color: var(--encre); background: linear-gradient(180deg, var(--laiton-clair), var(--laiton)); border: 2px solid var(--encre); box-shadow: 0 4px 0 var(--laiton-ombre), 0 8px 10px rgba(0, 0, 0, .45); transition: transform .15s; }
+.node:hover .node-num { transform: translateY(-2px); }
+.node.done .node-num { border: none; border-radius: 47% 53% 51% 49% / 52% 46% 54% 48%; color: #F3CFC4; background: radial-gradient(circle at 34% 28%, #A8444E, var(--cire) 58%, var(--cire-ombre)); box-shadow: inset 0 0 0 5px rgba(63, 16, 22, .4), inset 0 1px 1px 6px rgba(255, 190, 180, .2), 0 3px 5px rgba(0, 0, 0, .5); }
+.node.locked .node-num { background: linear-gradient(180deg, #6A6E73, var(--fer)); color: var(--velin-ombre); border-color: var(--fer-nuit); box-shadow: 0 4px 0 var(--fer-nuit), 0 6px 8px rgba(0, 0, 0, .4); }
+.node-label { font: 800 13px var(--texte); color: var(--encre); background: rgba(244, 235, 214, .92); border: 1px solid rgba(43, 38, 34, .55); padding: 1px 8px; white-space: nowrap; }
+.node-stars { color: var(--cire); font-size: 15px; text-shadow: 0 1px 0 rgba(255, 255, 255, .6); min-height: 16px; }
+
+/* Ordre de mission décacheté (et feuille de fin de bataille). */
+.scroll-card { width: min(640px, 94vw); padding: 26px 30px 22px; }
+.ordre-entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 3px double var(--encre-2); font: 800 12px var(--texte); letter-spacing: .12em; text-transform: uppercase; color: var(--encre-2); }
+.ordre-entete .sceau { --d: 34px; }
+.brief-art { margin: 4px 4px 18px; aspect-ratio: 16 / 7; background: var(--fer) center / cover no-repeat; border: 1px solid var(--encre); box-shadow: 0 0 0 5px var(--velin-clair), 0 0 0 6px rgba(43, 38, 34, .5), 0 8px 14px rgba(0, 0, 0, .3); transform: rotate(.5deg); }
+.scroll-card h2 { font-size: clamp(26px, 4vw, 36px); color: #6B1F26; margin-bottom: 10px; }
+.scroll-card h3 { font-size: 17px; margin-top: 16px; color: #2B2622; letter-spacing: .12em; }
+.scroll-card p { line-height: 1.55; margin: 8px 0; font-size: 16px; }
+.scroll-card ul { margin: 8px 0; padding-left: 22px; line-height: 1.6; list-style: square; }
+.scroll-card li::marker { color: var(--cire); }
+.subtitle { font: 400 13px var(--titre); letter-spacing: .2em; color: #54483A; }
+.hint { margin-top: 12px; background: rgba(107, 31, 38, .07); border-left: 4px solid var(--cire); padding: 10px 12px; font-style: italic; }
+.briefing-screen, .results-screen { justify-content: flex-start; }
+.briefing-screen .scroll-card, .results-screen .scroll-card { margin: auto 0; flex-shrink: 0; }
+.briefing-screen { padding-top: 72px; padding-bottom: 0; }
+.launch { position: sticky; bottom: 0; justify-content: center; margin: 16px -20px -14px; padding: 20px 20px calc(14px + var(--safe-b)); background: linear-gradient(180deg, rgba(233, 220, 192, 0), var(--velin) 34%); }
+.launch .btn { --d: 36px; width: min(340px, 100%); min-height: 56px; font-size: 20px; }
+
+/* Escarmouche et réglages. */
+.panel-card { width: min(760px, 94vw); padding: 22px 26px; margin-top: 56px; }
+.panel-card h3 { color: var(--cire); font-size: 17px; letter-spacing: .1em; margin: 10px 0; }
+.map-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.map-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 9px; border-radius: 2px; border: 1.5px solid rgba(43, 38, 34, .5); background: var(--velin-clair); text-align: left; }
+.map-card b { font: 400 17px var(--titre); letter-spacing: .04em; }
+/* Carte choisie : filet de cire et sceau frappé d'une coche (jamais la couleur seule). */
+.map-card.on { border-color: var(--cire); box-shadow: 0 0 0 2px var(--cire); }
+.map-card.on::after { content: '✓'; position: absolute; top: -9px; right: -7px; width: 34px; height: 34px; display: grid; place-content: center; border-radius: 47% 53% 51% 49% / 52% 46% 54% 48%; background: radial-gradient(circle at 34% 28%, #A8444E, var(--cire) 58%, var(--cire-ombre)); box-shadow: inset 0 0 0 4px rgba(63, 16, 22, .4), 0 2px 3px rgba(0, 0, 0, .5); color: #F3CFC4; font-size: 16px; }
+.map-card img { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid var(--encre); }
+.map-card span { font-size: 13px; color: var(--encre-2); }
+.segmented { display: inline-flex; border: 1.5px solid var(--encre); border-radius: 2px; overflow: hidden; background: var(--velin-clair); }
+.segmented button { min-height: 44px; padding: 8px 18px; background: transparent; border: none; border-right: 1.5px solid var(--encre); font: 400 16px var(--titre); letter-spacing: .04em; }
+.segmented button:last-child { border-right: none; }
+.segmented button.on { background: var(--cire); color: var(--velin-clair); }
+.segmented button.on::before { content: '✓ '; }
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 12px 0; border-bottom: 1px dashed rgba(43, 38, 34, .4); }
+.setting input[type=range] { width: min(260px, 45vw); height: 44px; margin: 0; accent-color: var(--cire); touch-action: pan-x; }
+.toggle { min-width: 72px; min-height: 44px; font: 400 16px var(--titre); letter-spacing: .04em; }
+.toggle.on { background: linear-gradient(180deg, var(--cire-claire), var(--cire)); color: var(--velin-clair); box-shadow: 0 3px 0 var(--cire-ombre), 0 5px 8px rgba(0, 0, 0, .4); }
+.stats-line { margin: 14px 0; color: var(--encre-2); font-size: 14px; }
+
+/* Fin de bataille. */
+.results-screen.win .result-title { color: #1F5C4A; }
+.results-screen.lose .result-title { color: #6B1F26; }
+.big-stars { font-size: 44px; color: #66400C; text-align: center; letter-spacing: .1em; text-shadow: 0 2px 0 rgba(255, 255, 255, .5); }
+.result-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
+.stat { background: rgba(43, 38, 34, .08); border-left: 3px solid var(--encre-2); padding: 8px 10px; display: flex; flex-direction: column; }
+.stat span { font-size: 12px; color: #54483A; }
+.stat b { font-size: 20px; }
+.feat { font-weight: 800; font-size: 17px; }
+.reward { margin-top: 14px; background: rgba(107, 31, 38, .07); border: 1.5px solid var(--cire); padding: 10px 12px; font-weight: 800; }
+/* Les éléments arrivent en file, toutes les 300 ms ; la suite apparaît en dernier. */
+.file > [style*="--i"] { animation: arrive .4s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: calc(var(--i) * .3s); }
+@keyframes arrive { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .file > [style*="--i"] { animation-duration: .01s; animation-delay: 0s; } }
+.portraits { display: flex; justify-content: center; gap: 4px; margin-top: 8px; }
+.portraits img { width: 72px; height: 72px; }
+
+@media (max-width: 420px) {
+  .scroll-card { padding: 22px 20px 18px; }
+  .launch { margin: 14px -12px -10px; padding-left: 12px; padding-right: 12px; }
+  .panel-card { padding: 18px 18px; }
+}
+/* Téléphone couché : carte de campagne plus haute et missions plus compactes, sans chevauchement. */
+@media (max-height: 520px) {
+  .campaign-screen { padding-top: 62px; padding-bottom: 8px; }
+  .campaign-map { width: min(1100px, 96vw, calc((100vh - 72px) * 1.58)); }
+  .node { gap: 1px; }
+  .node-num { width: 44px; height: 44px; font-size: 21px; box-shadow: 0 3px 0 var(--laiton-ombre); }
+  .node-label { font-size: 12px; line-height: 14px; padding: 0 4px; }
+  .node-stars { font-size: 12px; line-height: 12px; min-height: 12px; }
+}
+@media (max-width: 600px) {
+  .node-num { width: 44px; height: 44px; font-size: 21px; }
+  .node-label { font-size: 12px; padding: 0 5px; }
+  .node-stars { font-size: 12px; min-height: 12px; }
+}
+/* Carte de campagne sur téléphone debout : plus grande et défilante, les missions ne se chevauchent plus. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .campaign-scroll { width: 100vw; max-width: none; margin: 0 -24px; padding: 8px 12px; overflow-x: auto; touch-action: pan-x pan-y; flex: none; }
+  .campaign-map { width: auto; height: min(68vh, 600px); }
+  .node-stars { font-size: 13px; min-height: 14px; }
+}
