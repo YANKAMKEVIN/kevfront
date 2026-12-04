@@ -38,7 +38,7 @@
   .res img { width: 18px; height: 18px; }
   .res b { font-size: 14px; min-width: 0; }
   .bottombar { padding-left: calc(8px + var(--safe-l)); padding-right: calc(8px + var(--safe-r)); }
-  .mini-wrap { padding: 4px; outline: none; }
+  .mini-wrap { padding: 4px; box-shadow: 0 2px 0 var(--roussi), 0 8px 18px rgba(0, 0, 0, .45); }
   .minimap { width: 96px; height: 96px; }
 }
 @media (max-width: 340px) {

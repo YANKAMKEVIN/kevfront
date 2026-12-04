@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { setText, setWidth } from '../src/ui/dom';
 import { bordRoussi, morsures, romain } from '../src/ui/roussi';
 
 const dir = new URL('../src/styles/', import.meta.url);
@@ -71,10 +72,44 @@ describe('habillage : police, vocabulaire et composants', () => {
       for (const prop of props) expect(['transform', 'opacity'], `@keyframes ${name}`).toContain(prop);
     }
     const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{((?:[^{}]*\{[^}]*\})+)\s*\}/g)].map((m) => m[1]).join('\n');
-    for (const sel of ['.art-bg', '.rose-aiguille', '.entree .hero', '.guide-main svg', '.guide-spot::after', '.file > [style*="--i"]']) expect(reduced, sel).toContain(sel);
+    for (const sel of ['.art-bg', '.rose-aiguille', '.entree .hero', '.guide-main svg', '.file > [style*="--i"]']) expect(reduced, sel).toContain(sel);
   });
   it('feuilles de style découpées par responsabilité, chacune sous 400 lignes', () => {
     expect(sheets).toEqual(['hud.css', 'jetons.css', 'matiere.css', 'menus.css', 'petits-ecrans.css', 'titre.css']);
     for (const f of sheets) expect(readFileSync(new URL(f, dir), 'utf8').split('\n').length, f).toBeLessThan(400);
+  });
+});
+
+describe('habillage : coût en bataille (émulateur Android lent)', () => {
+  it('les fanions posés au-dessus du canvas ont un bout fendu dessiné, pas un clip-path (masque recomposé à chaque image)', () => {
+    const regle = (sel: string): string => new RegExp(`\\n${sel.replace(/[.]/g, '\\.')} \\{[^}]*`).exec(css)?.[0] ?? '';
+    for (const sel of ['.toast', '.guide-bulle']) {
+      expect(regle(sel), sel).not.toBe('');
+      expect(regle(sel), sel).not.toContain('clip-path');
+    }
+    expect(css).toMatch(/\.toast, \.guide-bulle \{[^}]*--fente[^}]*no-repeat/);
+  });
+  it('le cercle du premier geste est fixe : aucune animation continue en bataille hormis la main du guide', () => {
+    expect(css).not.toMatch(/\.guide-spot[^{]*\{[^}]*animation/);
+  });
+  it('le filet de la mini-carte est une ombre incrustée, pas un contour qui passe au-dessus de son canvas', () => {
+    expect(css).not.toMatch(/\.mini-wrap \{[^}]*outline/);
+  });
+  it('le HUD n\'écrit un texte ou une jauge que s\'ils changent', () => {
+    const n = { textContent: '12', writes: 0 };
+    const node = new Proxy(n, { set: (t, k, v) => { if (k === 'textContent') t.writes++; return Reflect.set(t, k, v); } }) as unknown as Node;
+    setText(node, '12');
+    expect(n.writes).toBe(0);
+    setText(node, '13');
+    expect(n.writes).toBe(1);
+    expect(n.textContent).toBe('13');
+    const style = { width: '', writes: 0 };
+    const bar = { style: new Proxy(style, { set: (t, k, v) => { if (k === 'width') t.writes++; return Reflect.set(t, k, v); } }) } as unknown as HTMLElement;
+    setWidth(bar, 50);
+    setWidth(bar, 50.01);
+    expect(style.width).toBe('50%');
+    expect(style.writes).toBe(1);
+    const hud = src('src/ui/hud.ts') + src('src/ui/panel.ts');
+    expect(hud).not.toMatch(/\.textContent = |style\.width = /);
   });
 });

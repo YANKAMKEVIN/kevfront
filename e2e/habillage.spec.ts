@@ -87,7 +87,9 @@ test.describe('habillage : carte de campagne', () => {
     // La consigne est un fanion de cire à texte clair, pas une bulle crème.
     const flag = page.getByTestId('consigne-guide');
     await expect(flag).toHaveText('Touchez un ouvrier');
-    expect(await flag.evaluate((e) => getComputedStyle(e).clipPath)).toContain('polygon');
+    // Bout fendu dessiné en dégradés (pas de clip-path : un masque recomposé à chaque image coûtait une image par seconde sur l'émulateur).
+    expect(await flag.evaluate((e) => getComputedStyle(e).clipPath)).toBe('none');
+    expect(await flag.evaluate((e) => getComputedStyle(e).backgroundImage.split('linear-gradient').length - 1)).toBe(3);
     expect(await flag.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(244, 235, 214)');
 
     // Pions : carrés (plus de ronds), ≥ 44 px, coûts écrits à 12 px au moins, plateau dans l'écran.
