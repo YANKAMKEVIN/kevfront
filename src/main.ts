@@ -1,12 +1,16 @@
-import '@fontsource/cinzel/700.css';
-import '@fontsource/cinzel/900.css';
 import '@fontsource/nunito/600.css';
 import '@fontsource/nunito/800.css';
-import './styles.css';
+import './styles/jetons.css';
+import './styles/matiere.css';
+import './styles/titre.css';
+import './styles/menus.css';
+import './styles/hud.css';
+import './styles/petits-ecrans.css';
 import { App } from './app';
 import { installTestHook } from './platform/testhook';
 import { initNatif, isNative } from './native/natif';
 import { ART_IDS, decodableArt } from './ui/art';
+import { installHabillage } from './ui/habillage';
 
 const bar = document.getElementById('load-bar');
 if (bar) bar.style.width = '60%';
@@ -14,6 +18,7 @@ if (bar) bar.style.width = '60%';
 function boot(): void {
   const root = document.getElementById('app');
   if (!root) throw new Error('#app manquant');
+  installHabillage();
   const app = new App(root);
   installTestHook(app);
   // Appli Android et iOS : bouton retour (comme Échap) et passage en arrière-plan.
