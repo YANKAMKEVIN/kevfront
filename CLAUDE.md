@@ -41,7 +41,9 @@ Crochet de test dans la page : `window.__kev` (`src/platform/testhook.ts`) — �
 src/core/      simulation pure : monde, ordres, combat, économie, IA, brouillard, sauvegarde
 src/data/      unités, bâtiments, missions et cartes (données)
 src/render/    Canvas 2D : terrain, sprites, effets, mini-carte, caméra
-src/ui/        écrans DOM, HUD, contrôles souris/clavier/tactile, accessibilité (a11y.ts)
+src/ui/        écrans DOM, HUD, contrôles souris/clavier/tactile, accessibilité (a11y.ts), habillage (habillage.ts, roussi.ts)
+src/styles/    feuilles de style par responsabilité : jetons, matière (vélin, sceau, pions), titre, menus, HUD, petits écrans
+src/fonts/     Marcellus SC (OFL) embarquée, avec sa licence
 src/audio/     effets et musique synthétisés
 src/platform/  stockage robuste, crochet de test
 ```

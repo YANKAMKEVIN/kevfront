@@ -2,7 +2,7 @@ import { audio } from '../audio/sfx';
 import { popCap, popUsed } from '../core/world';
 import { mission } from '../core/game';
 import { focusFirst, trapTab } from './a11y';
-import { clear, el, fmtTime } from './dom';
+import { clear, el, fmtTime, setText } from './dom';
 import type { GameView } from './gameview';
 import { resIcon } from './icons';
 import { SelectionPanel } from './panel';
@@ -30,9 +30,12 @@ export class Hud {
     this.minimap.width = 176;
     this.minimap.height = 176;
     const top = el('div', { class: 'topbar' }, [
-      el('div', { class: 'res' }, [el('img', { attrs: { src: resIcon('ambre'), alt: 'Ambre' } }), this.ambre]),
-      el('div', { class: 'res' }, [el('img', { attrs: { src: resIcon('bois'), alt: 'Bois' } }), this.bois]),
-      el('div', { class: 'res' }, [el('img', { attrs: { src: resIcon('pop'), alt: 'Population' } }), this.pop]),
+      // État des magasins : une bande de vélin, une colonne par ressource.
+      el('div', { class: 'intendance', testid: 'intendance' }, [
+        el('div', { class: 'res' }, [el('img', { attrs: { src: resIcon('ambre'), alt: 'Ambre' } }), this.ambre]),
+        el('div', { class: 'res' }, [el('img', { attrs: { src: resIcon('bois'), alt: 'Bois' } }), this.bois]),
+        el('div', { class: 'res' }, [el('img', { attrs: { src: resIcon('pop'), alt: 'Population' } }), this.pop]),
+      ]),
       el('div', { class: 'spacer' }),
       this.clock,
       el('button', { class: 'icon-btn', text: '⚑', title: 'Objectifs', testid: 'btn-objectifs', onclick: () => this.objectives.classList.toggle('hidden') }),
@@ -92,7 +95,7 @@ export class Hud {
     const gv = this.gv;
     const speedBtn = el('button', { class: 'btn', testid: 'vitesse' });
     const label = (): void => {
-      speedBtn.textContent = `Vitesse : ×${gv.speed}`;
+      setText(speedBtn, `Vitesse : ×${gv.speed}`);
     };
     label();
     speedBtn.addEventListener('click', () => {
@@ -101,10 +104,10 @@ export class Hud {
       label();
     });
     this.pause.append(
-      el('div', { class: 'pause-box' }, [
-        el('h2', { text: 'Pause', attrs: { id: 'pause-titre' } }),
+      el('div', { class: 'pause-box feuille fine' }, [
+        el('h2', { text: 'Halte', attrs: { id: 'pause-titre' } }),
         el('p', { class: 'muted', text: gv.missionTitle() }),
-        el('button', { class: 'btn primary', text: 'Reprendre', testid: 'reprendre', onclick: () => gv.togglePause(false) }),
+        el('button', { class: 'btn primary', text: 'Reprendre la marche', testid: 'reprendre', onclick: () => gv.togglePause(false) }),
         speedBtn,
         el('button', { class: 'btn', text: 'Sauvegarder et quitter', testid: 'quitter', onclick: () => gv.quitToMenu() }),
         el('div', { class: 'help', html: '<b>Souris</b> : clic gauche sélectionner · glisser encadrer · clic droit ordonner · molette zoom<br><b>Clavier</b> : A attaquer · S stop · H tenir · I ouvrier inactif · Ctrl+1-9 groupes · Espace centrer<br><b>Tactile</b> : toucher sélectionner puis ordonner · glisser déplacer la vue · appui long ou ⬚ encadrer · pincer zoomer' }),
@@ -159,14 +162,14 @@ export class Hud {
     this.timer = 0.12;
     const w = this.gv.game.world;
     const p = w.players[0];
-    this.ambre.textContent = String(Math.floor(p.stock.ambre));
-    this.bois.textContent = String(Math.floor(p.stock.bois));
+    setText(this.ambre, String(Math.floor(p.stock.ambre)));
+    setText(this.bois, String(Math.floor(p.stock.bois)));
     const used = popUsed(w, 0);
     const cap = popCap(w, 0);
-    this.pop.textContent = `${used}/${cap}`;
+    setText(this.pop, `${used}/${cap}`);
     this.pop.classList.toggle('full', used >= cap);
     const survive = this.gv.game.objectives.find((o) => o.kind === 'survivre');
-    this.clock.textContent = survive && survive.kind === 'survivre' ? `⏳ ${fmtTime(survive.seconds - this.gv.elapsed())}` : fmtTime(this.gv.elapsed());
+    setText(this.clock, survive && survive.kind === 'survivre' ? `⏳ ${fmtTime(survive.seconds - this.gv.elapsed())}` : fmtTime(this.gv.elapsed()));
     const objs = this.gv.objectivesText();
     const sig = objs.map((o) => (o.done ? 1 : 0)).join('');
     if (sig !== this.objSig) {

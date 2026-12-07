@@ -8,10 +8,22 @@ La Ligue de l'Ambre affronte le Givre : récoltez l'ambre et le bois, bâtissez 
 
 **Jouer : https://yankamkevin.github.io/kevfront/**
 
+## Identité (version 1.4) : carte de campagne et sceaux de cire
+
+Le menu est un objet du monde du jeu : la carte de l'état-major de la Ligue, posée sur la table.
+
+- **Matière** : vélin de carte (carroyage, plis, courbes de niveau) aux **bords roussis**, cire bordeaux, laiton et fer. Tout est dessiné en CSS et SVG (`src/styles/`, bord calculé une fois par `src/ui/roussi.ts`), sans image ni filtre.
+- **Lettrage** : Marcellus SC (OFL), embarquée dans `src/fonts/` avec sa licence ; aucun appel réseau.
+- **Boutons** : des **ordres scellés** (dépêche pliée fermée d'un sceau de cire au numéro de la mission) ; les boutons secondaires sont des annotations à l'encre précédées du signe conventionnel d'une arme ; en bataille, les commandes sont des **pions d'état-major** posés sur un plateau de fer, coût écrit dessous.
+- **Vocabulaire** : on **décachette** un ordre, on se met **en marche**, la pause est une **halte**.
+- **Mouvement** : l'aiguille de la rose des vents cherche le nord (arrêtée en mouvement réduit).
+- En bataille : ressources sur une bande de vélin (« état des magasins »), objectifs épinglés d'une punaise de laiton, consigne du premier geste sur un fanion de cire, dépêches sur bandes de fer.
+- Palette : laiton `#C98A2B`, cire `#6B1F26`, vélin `#E9DCC0`, fer `#3D4044` ; contrastes et cibles vérifiés par `tests/palette.test.ts`, `tests/habillage.test.ts` et `e2e/habillage.spec.ts`.
+
 ## Prise en main (version 1.3)
 
-- **Accueil à un seul gros bouton** sous le pouce (« Mission N », ou « Reprendre » quand une bataille attend) ; campagne, escarmouche et réglages passent en boutons discrets.
-- **Deux touchers avant de jouer** : le gros bouton, puis « Lancer la mission », toujours visible au bas de l'ordre de mission.
+- **Accueil à un seul gros bouton** sous le pouce (« Décacheter » l'ordre de la mission N, ou « Reprendre » quand une bataille attend) ; carte de campagne, escarmouche et réglages passent en boutons discrets.
+- **Deux touchers avant de jouer** : le gros bouton, puis « En marche ! », toujours visible au bas de l'ordre de mission.
 - **Premier geste guidé** dans la mission 1 : la carte s'assombrit, une main fantôme désigne un ouvrier puis l'ambre ; elle disparaît dès la première récolte et ne revient plus (drapeau `guideDone` de la sauvegarde v3).
 - **Fin de bataille** : un titre de victoire qui varie, une phrase qui nomme la performance et la mission suivante, en file toutes les 300 ms ; la défaite dit pourquoi et se relance en un toucher (« Réessayer »).
 - **Couleurs** : textes à 4,5:1 au moins, information jamais portée par la seule couleur (croix sur un emplacement refusé, « ! » sur la population pleine), palette vérifiée en simulation de daltonisme (`tests/palette.test.ts`) ; parcours « grille » mesuré sur téléphone (`e2e/grille.spec.ts`).

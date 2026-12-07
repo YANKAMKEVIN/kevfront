@@ -9,7 +9,9 @@ import { MISSIONS, SKIRMISH_MAPS, type MissionDef } from '../data/missions';
 import { BIOMES, ctx2d, makeCanvas, rgb } from '../render/palette';
 import { el, fmtTime } from './dom';
 import { artUrl, isArtId, preloadArt } from './art';
-import { buildingIcon, unitIcon } from './icons';
+import { roseDesVents, sceau, signeArme, type Arme } from './habillage';
+import { unitIcon } from './icons';
+import { romain } from './roussi';
 
 export interface ScreenActions {
   newCampaign: () => void;
@@ -36,6 +38,12 @@ function btn(text: string, testid: string, onclick: () => void, cls = 'btn'): HT
   return el('button', { class: cls, text, testid, onclick: () => { audio.unlock(); audio.play('clic'); onclick(); } });
 }
 
+/** Frappe le sceau d'un ordre (bouton principal) d'un signe. */
+function sealed(b: HTMLButtonElement, signe: string): HTMLButtonElement {
+  b.dataset.sceau = signe;
+  return b;
+}
+
 /** Mission à jouer : la première ouverte et pas encore gagnée (null quand la campagne est finie). */
 export function nextMission(p: Profile): { index: number; mission: MissionDef } | null {
   const index = MISSIONS.findIndex((m, i) => missionUnlocked(p, i) && !p.missions[m.id]?.completed);
@@ -45,9 +53,17 @@ export function nextMission(p: Profile): { index: number; mission: MissionDef } 
 
 let titleShown = false;
 
+/** Annotation de carte : bouton secondaire précédé du signe conventionnel d'une arme. */
+function annotation(text: string, testid: string, arme: Arme, onclick: () => void): HTMLButtonElement {
+  const b = btn('', testid, onclick, 'btn discret');
+  b.append(signeArme(arme), el('span', { text }));
+  return b;
+}
+
 /**
- * Accueil à un seul gros bouton, sous le pouce : « Mission N » (ou « Reprendre la partie »).
- * Le reste (carte de campagne, escarmouche, réglages) passe en boutons discrets.
+ * Accueil : la carte de campagne de l'état-major, posée sur la peinture. Un seul ordre scellé,
+ * sous le pouce : « Décacheter » la mission à jouer (ou « Reprendre la marche »). Le reste
+ * (carte de campagne, escarmouche, réglages) est annoté à l'encre, en boutons discrets.
  */
 export function titleScreen(p: Profile, a: ScreenActions): HTMLElement {
   const progress = MISSIONS.filter((m) => p.missions[m.id]?.completed).length;
@@ -55,33 +71,38 @@ export function titleScreen(p: Profile, a: ScreenActions): HTMLElement {
   const art = next?.mission.id ?? 'm1';
   preloadArt(isArtId(art) ? ['carte', art] : ['carte']);
   const play = (): void => (next ? a.briefing(next.mission) : a.campaign());
-  const hero = (label: string, sub: string, testid: string, run: () => void): HTMLButtonElement => {
-    const b = btn('', testid, run, 'btn primary hero');
-    b.append(el('span', { class: 'hero-label', text: label }), el('span', { class: 'hero-sub', text: sub }));
+  const hero = (label: string, sub: string, seal: string, testid: string, run: () => void): HTMLButtonElement => {
+    const b = sealed(btn('', testid, run, 'btn primary hero'), seal);
+    b.append(el('span', { class: 'hero-texte' }, [el('span', { class: 'hero-label', text: label }), el('span', { class: 'hero-sub', text: sub })]));
     return b;
   };
-  const playLabel = next ? `Mission ${next.index + 1}` : 'Campagne achevée';
-  const playSub = next ? next.mission.title : 'Rejouer une mission';
-  // Le gros bouton rebondit à l'ouverture du jeu, pas à chaque retour à l'accueil.
+  const mission = next ? `Mission ${next.index + 1}` : 'Campagne';
+  const order = next ? hero('Décacheter', `${mission} · ${next.mission.title}`, romain(next.index + 1), 'nouvelle-partie', play) : hero('Déplier la carte', 'Campagne achevée · rejouer une mission', '★', 'nouvelle-partie', play);
+  // L'ordre scellé arrive à l'ouverture du jeu, pas à chaque retour à l'accueil.
   const entrance = !titleShown;
   titleShown = true;
   return el('div', { class: `screen title-screen${entrance ? ' entree' : ''}` }, [
     el('div', { class: 'art-bg', attrs: { style: `background-image:url(${artUrl('titre')})` } }),
-    el('div', { class: 'logo' }, [
-      el('div', { class: 'logo-crest', html: '<img alt="" src="' + buildingIcon('citadelle') + '">' }),
-      el('h1', { text: 'ASSAUT' }),
-      el('div', { class: 'tagline', text: 'Les Marches d’Ambre' }),
-    ]),
-    el('div', { class: 'menu' }, [
-      p.battle ? hero('Reprendre', 'la partie en cours', 'reprendre-partie', a.resume) : hero(playLabel, playSub, 'nouvelle-partie', play),
-      el('div', { class: 'menu-more' }, [
-        p.battle ? btn(playLabel === 'Campagne achevée' ? 'Campagne' : playLabel, 'nouvelle-partie', play, 'btn discret') : null,
-        progress > 0 ? btn(`Campagne ${progress}/${MISSIONS.length}`, 'campagne', a.campaign, 'btn discret') : null,
-        btn('Escarmouche', 'escarmouche', a.skirmish, 'btn discret'),
-        btn('Réglages', 'reglages', a.settings, 'btn discret'),
+    el('div', { class: 'feuille carte etat-major' }, [
+      el('div', { class: 'cartouche logo' }, [
+        el('div', { class: 'cartouche-ref', text: `État-major · feuille ${romain((next?.index ?? MISSIONS.length - 1) + 1)}` }),
+        el('h1', { text: 'ASSAUT' }),
+        el('div', { class: 'tagline', text: 'Les Marches d’Ambre' }),
+        el('div', { class: 'echelle', text: '5 lieues' }),
       ]),
+      roseDesVents(),
+      el('span', { class: 'toponyme', text: 'Val de Sourcelune', attrs: { 'aria-hidden': 'true' } }),
+      el('div', { class: 'menu' }, [
+        p.battle ? hero('Reprendre', 'la marche · bataille en cours', '★', 'reprendre-partie', a.resume) : order,
+        el('div', { class: 'menu-more' }, [
+          p.battle ? annotation(mission, 'nouvelle-partie', 'cavalerie', play) : null,
+          progress > 0 ? annotation(`Carte ${progress}/${MISSIONS.length}`, 'campagne', 'etat-major', a.campaign) : null,
+          annotation('Escarmouche', 'escarmouche', 'infanterie', a.skirmish),
+          annotation('Réglages', 'reglages', 'genie', a.settings),
+        ]),
+      ]),
+      el('div', { class: 'credits', text: 'Stratégie en temps réel · Ordinateur et mobile' }),
     ]),
-    el('div', { class: 'credits', text: 'Stratégie en temps réel · Ordinateur et mobile' }),
   ]);
 }
 
@@ -170,10 +191,12 @@ export function campaignScreen(p: Profile, a: ScreenActions): HTMLElement {
 }
 
 export function briefingScreen(m: MissionDef, a: ScreenActions): HTMLElement {
-  // Le bouton « Lancer la mission » reste collé au bas de l'écran : jamais besoin de faire défiler le récit.
+  // L'ordre de mission, décacheté. « En marche ! » reste collé au bas de l'écran : jamais besoin de faire défiler le récit.
+  const numero = romain(MISSIONS.indexOf(m) + 1);
   return el('div', { class: 'screen briefing-screen' }, [
     el('div', { class: 'screen-head' }, [btn('‹ Retour', 'retour', a.campaign, 'btn small')]),
-    el('div', { class: 'scroll-card' }, [
+    el('div', { class: 'scroll-card feuille' }, [
+      el('div', { class: 'ordre-entete' }, [el('span', { text: `Ordre de mission n° ${numero}` }), sceau(numero)]),
       isArtId(m.id) ? el('div', { class: 'brief-art', testid: 'illustration', attrs: { style: `background-image:url(${artUrl(m.id)})` } }) : null,
       el('div', { class: 'subtitle', text: m.subtitle }),
       el('h2', { text: m.title }),
@@ -181,7 +204,7 @@ export function briefingScreen(m: MissionDef, a: ScreenActions): HTMLElement {
       el('h3', { text: 'Objectifs' }),
       el('ul', {}, m.objectives.map((o) => el('li', { text: o.label }))),
       el('div', { class: 'hint', text: `Conseil : ${m.hint}` }),
-      el('div', { class: 'row launch' }, [auto(btn('Lancer la mission', 'lancer', () => a.startMission(m), 'btn primary'))]),
+      el('div', { class: 'row launch' }, [auto(sealed(btn('En marche !', 'lancer', () => a.startMission(m), 'btn primary'), numero))]),
     ]),
   ]);
 }
@@ -234,12 +257,12 @@ export function skirmishScreen(p: Profile, a: ScreenActions): HTMLElement {
   renderLevels();
   return el('div', { class: 'screen skirmish-screen' }, [
     el('div', { class: 'screen-head' }, [btn('‹ Retour', 'retour', a.title, 'btn small'), el('h2', { text: 'Escarmouche' })]),
-    el('div', { class: 'panel-card' }, [
+    el('div', { class: 'panel-card feuille' }, [
       el('h3', { text: 'Carte' }),
       cards,
       el('h3', { text: 'Adversaire : la Cour du Givre' }),
       levels,
-      el('div', { class: 'row' }, [btn('Lancer la bataille', 'lancer', () => a.startSkirmish(mapId, level), 'btn primary')]),
+      el('div', { class: 'row' }, [btn('En marche !', 'lancer', () => a.startSkirmish(mapId, level), 'btn primary')]),
     ]),
   ]);
 }
@@ -277,7 +300,7 @@ export function settingsScreen(p: Profile, a: ScreenActions): HTMLElement {
   const confirmBox = el('div', { class: 'row hidden', attrs: { role: 'group', 'aria-label': 'Confirmer l’effacement' } }, [el('span', { text: 'Tout effacer ?' }), cancel, btn('Oui, effacer', 'confirmer-effacer', a.resetSave, 'btn danger')]);
   return el('div', { class: 'screen settings-screen' }, [
     el('div', { class: 'screen-head' }, [btn('‹ Retour', 'retour', a.title, 'btn small'), el('h2', { text: 'Réglages' })]),
-    el('div', { class: 'panel-card' }, [
+    el('div', { class: 'panel-card feuille' }, [
       slider('Effets sonores', s.sfx, (v) => (s.sfx = v), 'vol-sfx'),
       slider('Musique', s.music, (v) => (s.music = v), 'vol-musique'),
       toggle('Défilement par les bords', s.edgeScroll, (v) => (s.edgeScroll = v), 'bords'),
@@ -336,7 +359,7 @@ export function resultsScreen(g: GameState, a: ScreenActions, nextUnlocked: bool
   const retry = btn(win ? 'Rejouer' : 'Réessayer', 'rejouer', () => a.replay(g), win ? 'btn' : 'btn primary');
   const onward = btn(contLabel, 'continuer-resultats', cont, win ? 'btn primary' : 'btn');
   return el('div', { class: `screen results-screen ${win ? 'win' : 'lose'}`, testid: 'resultats' }, [
-    el('div', { class: 'scroll-card file' }, [...items, el('div', { class: 'row' }, win ? [retry, auto(onward)] : [onward, auto(retry)])]),
+    el('div', { class: 'scroll-card feuille file' }, [...items, el('div', { class: 'row' }, win ? [retry, auto(onward)] : [onward, auto(retry)])]),
   ]);
 }
 

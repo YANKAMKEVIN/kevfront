@@ -3,7 +3,7 @@ import { freshStart, kev } from './helpers';
 
 /**
  * Grille tirée du top 10 mobile, mesurée sur le téléphone (Pixel 7, projet « mobile ») :
- * accueil à un seul gros bouton sous le pouce, deux touchers avant de jouer, main fantôme sur
+ * accueil à un seul ordre scellé sous le pouce, deux touchers avant de jouer, main fantôme sur
  * un ouvrier puis sur l'ambre (premier geste en moins de 10 s), contrastes, cibles de 44 px,
  * écran de fin qui arrive en file et défaite qui se relance en un toucher.
  */
@@ -18,9 +18,7 @@ function contrast(css: string, bg: number[]): number {
   const [hi, lo] = [lum(c), lum(bg)].sort((x, y) => y - x) as [number, number];
   return (hi + 0.05) / (lo + 0.05);
 }
-const NIGHT = [18, 14, 26]; // --night, sous les boutons discrets (fond à 78 %)
-const PARCH = [226, 203, 154]; // le bas du parchemin, sa teinte la plus sombre
-const GOLD_DARK = [201, 134, 37]; // bas du dégradé doré du bouton d'action
+const PARCH = [216, 199, 162]; // --velin-ombre : la teinte la plus sombre du vélin (feuilles, ordres, annotations)
 
 async function readable(page: Page, selectors: string[], bg: number[]): Promise<void> {
   for (const sel of selectors) {
@@ -66,10 +64,11 @@ test.describe('grille top 10', () => {
     const t0 = Date.now();
     const h = page.viewportSize()!.height;
 
-    // Accueil : un seul bouton doré, centré entre 72 et 79 % de la hauteur, d'au moins 240 × 52.
+    // Accueil : un seul ordre scellé (« Décacheter »), centré entre 72 et 79 % de la hauteur, d'au moins 240 × 52.
     await expect(page.locator('.title-screen .btn.primary')).toHaveCount(1);
     const hero = page.getByTestId('nouvelle-partie');
     await expect(hero).toHaveClass(/primary/);
+    await expect(hero).toContainText('Décacheter');
     await expect(hero).toContainText('Mission 1');
     const b = await settledBox(page, 'nouvelle-partie');
     expect((b.y + b.height / 2) / h).toBeGreaterThanOrEqual(0.72);
@@ -77,10 +76,9 @@ test.describe('grille top 10', () => {
     expect(b.width).toBeGreaterThanOrEqual(240);
     expect(b.height).toBeGreaterThanOrEqual(52);
     expect(await small(page)).toEqual([]);
-    await readable(page, ['.btn.discret'], NIGHT);
-    await readable(page, ['.hero-label', '.hero-sub'], GOLD_DARK);
+    await readable(page, ['.btn.discret', '.hero-label', '.hero-sub', '.cartouche-ref', '.tagline'], PARCH);
 
-    // Deux touchers : le gros bouton, puis « Lancer la mission », à l'écran sans faire défiler.
+    // Deux touchers : l'ordre scellé, puis « En marche ! », à l'écran sans faire défiler.
     let touches = 0;
     await hero.tap();
     touches++;
@@ -100,7 +98,7 @@ test.describe('grille top 10', () => {
     await expect(hand).toBeVisible();
     await expect(page.getByTestId('guide')).toHaveAttribute('data-etape', 'ouvrier');
     await expect(page.getByTestId('consigne-guide')).toHaveText('Touchez un ouvrier');
-    expect(await page.locator('.guide-spot').evaluate((e) => getComputedStyle(e).boxShadow)).toContain('rgba(10, 8, 16, 0.5)');
+    expect(await page.locator('.guide-spot').evaluate((e) => getComputedStyle(e).boxShadow)).toContain('rgba(31, 34, 36, 0.55)');
     // Toucher « à travers » la main : le bout de l'index est sur l'ouvrier.
     const tip = await page.evaluate(() => {
       const m = new DOMMatrix(getComputedStyle(document.querySelector('[data-testid=main-guide]')!).transform);

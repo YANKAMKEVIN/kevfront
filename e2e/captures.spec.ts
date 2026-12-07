@@ -4,7 +4,7 @@ import { freshStart, kev } from './helpers';
 
 /**
  * Captures de référence des écrans (bureau et mobile). Pour rester stables d'une
- * machine à l'autre : polices embarquées (fontsource) et attendues, animations
+ * machine à l'autre : polices embarquées (Marcellus SC, Nunito) et attendues, animations
  * figées, souris hors champ, et tout ce qui vit (fond animé du menu, canvas du
  * jeu, mini-carte, horloge, bulles d'astuce) est masqué. Changement visuel VOULU :
  * `npx playwright test captures --update-snapshots`, puis relire e2e/captures/.
